@@ -6,103 +6,113 @@
    ========================================================================== */
 
 /* ==========================================================================
-   ЭТАП 1. ГЛАВНЫЙ ЭКРАН: неоновый тоннель (видео), актёр по центру,
-   карты из-за спины, живые листья
+   ЭТАП 1. ЕДИНАЯ СЦЕНА: гипноз (только от скролла) → плавный выход нити → 3D-спираль
+   ========================================================================== */
+.cinema-zone {
+  position: relative;
+  background: #060a15;
+}
+.cinema-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -100svh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cinema-stage .qs-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cinema-zone.qs-nogl .cinema-stage { display: none; }
+.cinema-zone.qs-nogl .HomeHero_hero__ou4Lb {
+  background: url(../images/park-quests-original-hero.png) center / cover no-repeat !important;
+}
+
+/* ==========================================================================
+   ГЛАВНЫЙ ЭКРАН: актёр крупнее и естественнее, плавные карты, живые листья
    ========================================================================== */
 .HomeHero_hero__ou4Lb {
-  --hx-x: 60%;
+  --hx-x: 55.5%;
+  position: relative;
+  z-index: 2;
   min-height: 100svh;
-}
-.HomeHero_photo__Lf5AZ.hx-stage { z-index: -5; overflow: hidden; background: #02060d; }
-.hx-video {
-  position: absolute;
-  left: -5%; top: -8%;
-  width: 130%; height: 116%;
-  max-width: none;
-  object-fit: cover;
-  filter: saturate(1.08) contrast(1.06);
+  background: transparent !important;
+  overflow: hidden;
+  isolation: isolate;
 }
 .HomeHero_floatingCards__PIk9g { display: none; }
 
-/* затемнение под текст + мягкий переход в тёмный низ */
+/* только левая вуаль под текст и лёгкий верх под шапку — БЕЗ глухого чёрного низа и шва при скролле */
 .HomeHero_shade__6W9qH {
-  z-index: -3;
+  z-index: 0;
   background:
-    linear-gradient(90deg, rgba(6,10,21,.92) 0%, rgba(6,10,21,.74) 28%, rgba(6,10,21,.18) 48%, rgba(6,10,21,0) 62%, rgba(6,10,21,.25) 100%),
-    linear-gradient(180deg, rgba(6,10,21,.5) 0%, rgba(6,10,21,0) 20%, rgba(6,10,21,0) 62%, rgba(6,10,21,.55) 76%, rgba(6,10,21,.9) 88%, #060a15 96%);
+    linear-gradient(90deg, rgba(6,10,21,.88) 0%, rgba(6,10,21,.68) 26%, rgba(6,10,21,.22) 44%, rgba(6,10,21,0) 60%),
+    linear-gradient(180deg, rgba(6,10,21,.52) 0%, rgba(6,10,21,0) 18%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 66%, transparent 98%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 66%, transparent 98%);
 }
 
-/* карты, вылетающие из-за спины */
-.hx-cards { position: absolute; inset: 0; z-index: -4; pointer-events: none; overflow: hidden; perspective: 900px; }
+/* карты, плавно вылетающие из-за спины актёра */
+.hx-cards {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+  perspective: 900px;
+}
 .hx-card {
   position: absolute;
-  width: clamp(34px, 3.2vw, 52px);
+  width: clamp(42px, 3.8vw, 60px);
   will-change: transform, opacity;
-  filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(0,240,255,.25));
+  filter: drop-shadow(0 12px 22px rgba(2,6,16,.55)) drop-shadow(0 0 12px rgba(0,240,255,.18));
 }
 .hx-card svg { display: block; width: 100%; height: auto; }
 
-/* актёр */
+/* актёр: крупнее (поясной/до середины бедра), маска на обёртке — без рамки кадрирования */
 .hx-actor {
-  --hx-px: 0px; --hx-py: 0px;
+  --hx-px: 0px;
+  --hx-py: 0px;
   position: absolute;
   z-index: -1;
   left: var(--hx-x);
-  bottom: 0;
-  height: min(86%, 880px);
+  top: clamp(68px, 10svh, 118px);
+  bottom: auto;
+  height: clamp(860px, 124svh, 1360px);
   transform: translate(calc(-50% + var(--hx-px)), var(--hx-py));
-  transition: transform .6s cubic-bezier(.2,.7,.2,1);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 66%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 66%);
+}
+/* мягкий объёмный контровой свет за плечами актёра */
+.hx-actor::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 115%;
+  height: 55%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  background: radial-gradient(ellipse at center, rgba(0,220,255,.28) 0%, rgba(0,180,220,.10) 42%, transparent 70%);
+  mix-blend-mode: screen;
   pointer-events: none;
 }
 .hx-actor picture, .hx-actor img { display: block; height: 100%; width: auto; }
 .hx-actor img {
-  filter: drop-shadow(0 0 1px rgba(160,250,255,.9)) drop-shadow(0 0 16px rgba(0,240,255,.32)) drop-shadow(0 28px 36px rgba(0,0,0,.6));
-  -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 99%);
-          mask-image: linear-gradient(180deg, #000 84%, transparent 99%);
-  transform-origin: 50% 100%;
+  filter: brightness(.95) contrast(1.04) saturate(.97);
+  transform-origin: 50% 45%;
   animation: hxBreath 6.5s ease-in-out infinite;
 }
 @keyframes hxBreath {
   0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.006); }
+  50% { transform: translateY(-3px) scale(1.005); }
 }
-
-/* светящаяся полоса, которая уходит вниз — в спираль */
-.hx-beam {
-  position: absolute;
-  z-index: -2;
-  left: var(--hx-x);
-  top: 56%;
-  bottom: 0;
-  width: 4px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: linear-gradient(180deg, rgba(0,240,255,0), rgba(0,240,255,.75) 45%, #c8fdff);
-  box-shadow: 0 0 10px 2px rgba(0,240,255,.7), 0 0 38px 8px rgba(0,240,255,.22);
-  pointer-events: none;
-}
-.hx-beam::before {
-  content: "";
-  position: absolute;
-  left: 50%; bottom: -30px;
-  width: 320px; height: 70px;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse at center, rgba(0,240,255,.38), rgba(0,240,255,.08) 45%, transparent 70%);
-  filter: blur(4px);
-}
-.hx-beam::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: repeating-linear-gradient(180deg, transparent 0 34px, rgba(255,255,255,.95) 34px 46px, transparent 46px 90px);
-  background-size: 100% 90px;
-  animation: hxFlow 1.4s linear infinite;
-  mix-blend-mode: screen;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%);
-          mask-image: linear-gradient(180deg, transparent, #000 40%);
-}
-@keyframes hxFlow { to { background-position: 0 90px; } }
 
 /* листья: глубже, естественнее, мягко качаются */
 .HomeHero_palmTopLeft__2rFp5,
@@ -114,6 +124,12 @@
 }
 .HomeHero_palmTopLeft__2rFp5 { left: -26px; }
 .HomeHero_palmTopRight__IAenA { right: -26px; }
+.HomeHero_palmBottomLeft__CLf_d,
+.HomeHero_palmBottomRight__ZnqKg {
+  opacity: .55;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 32%, transparent 92%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 32%, transparent 92%);
+}
 .HomeHero_palmTopLeft__2rFp5 img,
 .HomeHero_palmTopRight__IAenA img,
 .HomeHero_palmBottomLeft__CLf_d img,
@@ -132,7 +148,7 @@
 .hx-palm-back {
   position: absolute;
   top: 0;
-  z-index: 0;
+  z-index: 1;
   width: clamp(240px, 29vw, 470px);
   pointer-events: none;
   opacity: .7;
@@ -157,38 +173,51 @@
 }
 
 @media (max-width: 960px) {
-  .HomeHero_hero__ou4Lb { --hx-x: 50%; min-height: 0; }
-  .hx-video { left: 0; top: 0; width: 100%; height: 100%; }
-  .hx-actor { top: 58px; bottom: auto; height: min(56svh, 480px); }
-  .hx-actor img {
-    -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 96%);
-            mask-image: linear-gradient(180deg, #000 62%, transparent 96%);
+  .HomeHero_hero__ou4Lb { --hx-x: 50%; min-height: 100svh; }
+  .hx-actor {
+    top: 28px;
+    bottom: auto;
+    height: min(76svh, 620px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 64%);
+            mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 64%);
   }
-  .HomeHero_inner__A2j33 { padding-top: clamp(330px, 50svh, 430px) !important; }
+  .HomeHero_inner__A2j33 { padding-top: clamp(235px, 34svh, 300px) !important; padding-bottom: 24px !important; }
+  .HomeHero_copy__4GTyO { gap: 12px !important; }
+  .HomeHero_medallions__7Kx_d { margin-top: 8px !important; gap: 10px !important; max-width: 210px !important; }
   .HomeHero_shade__6W9qH {
-    background: linear-gradient(180deg, rgba(6,10,21,.4) 0%, rgba(6,10,21,0) 18%, rgba(6,10,21,.15) 40%, rgba(6,10,21,.85) 58%, #060a15 82%);
+    background: linear-gradient(180deg, rgba(6,10,21,.45) 0%, rgba(6,10,21,0) 16%, rgba(6,10,21,0) 32%, rgba(6,10,21,.82) 50%, rgba(6,10,21,.86) 78%, rgba(6,10,21,0) 100%);
+    -webkit-mask-image: none;
+            mask-image: none;
   }
-  .hx-beam { top: 70%; opacity: .55; }
   .HomeHero_palmTopLeft__2rFp5, .HomeHero_palmTopRight__IAenA { width: 150px; top: 50px; }
   .hx-palm-back { width: 190px; }
 }
 
 /* ==========================================================================
-   ЭТАП 1. 3D-СПИРАЛЬ КВЕСТОВ
+   ЭТАП 1. 3D-СПИРАЛЬ КВЕСТОВ (прозрачный фон поверх .cinema-stage)
    ========================================================================== */
-#worlds { display: none; } /* прежний блок «Выбери свою историю» заменён спиралью */
+#worlds { display: none; }
 
 .qs {
   --qs-accent: #00f0ff;
   position: relative;
+  z-index: 2;
   height: calc(100svh + 6 * 72svh);
-  background: #060a15;
+  background: transparent !important;
 }
 .qs-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; outline: none; }
-.qs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.qs-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: grab;
+}
 .qs-ui {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: min(1320px, 100% - clamp(32px, 6vw, 96px));
   margin-inline: auto;
   pointer-events: none;
@@ -289,7 +318,7 @@
 }
 .qs-nogl { height: auto; }
 .qs-nogl .qs-sticky { position: relative; height: auto; padding: 120px 0 60px; }
-.qs-nogl .qs-canvas, .qs-nogl .qs-nav, .qs-nogl .qs-info { display: none; }
+.qs-nogl .qs-hit, .qs-nogl .qs-nav, .qs-nogl .qs-info { display: none; }
 .qs-nogl .qs-ui { position: relative; }
 .qs-nogl .qs-head { position: static; }
 .qs-nogl .qs-fallback {
@@ -320,5 +349,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hx-actor img, .HomeHero_palmTopLeft__2rFp5 img, .HomeHero_palmTopRight__IAenA img,
-  .HomeHero_palmBottomLeft__CLf_d img, .HomeHero_palmBottomRight__ZnqKg img, .hx-palm-back img, .hx-beam::after { animation: none; }
+  .HomeHero_palmBottomLeft__CLf_d img, .HomeHero_palmBottomRight__ZnqKg img, .hx-palm-back img { animation: none; }
 }

@@ -1,9 +1,10 @@
 /* =====================================================================
-   Пробная А. квест — 3D-спираль квестов («ВЫБЕРИ СВОЮ ИСТОРИЮ»)
-   Неоновая чёрно-бирюзовая труба выходит из героя и спиралью уходит вниз,
-   вдоль неё — карточки квестов с подсветкой контура.
-   Управление: прокрутка, клики по карточкам/пустому месту, перетаскивание,
-   кнопки ← →, клавиши-стрелки.
+   Пробная А. квест — единая 3D-сцена героя и спирали квестов
+   1. На главном экране: гипнотический чёрно-бирюзовый фон-воронка,
+      который крутится ТОЛЬКО от скроллинга (в покое полностью неподвижен).
+   2. При прокрутке вниз из вихря гипноза плавно вытекает светящаяся
+      чёрно-бирюзовая нить и раскручивается в 3D-спираль с карточками квестов.
+   Управление спиралью: прокрутка, клики, перетаскивание, кнопки ↑ ↓, стрелки.
    ===================================================================== */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,13 +12,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+const zone = document.getElementById('cinema-zone');
 const section = document.getElementById('quest-spiral');
-if (section) init();
+const hero = document.querySelector('[data-testid="home-hero"]');
+if (zone && section && hero) init();
 
 function init() {
   const ROOT = document.body.getAttribute('data-root') || '';
-  const canvas = section.querySelector('.qs-canvas');
+  const canvas = zone.querySelector('.cinema-stage .qs-canvas');
   const sticky = section.querySelector('.qs-sticky');
+  const hitEl = section.querySelector('.qs-hit');
 
   /* ---------- данные ---------- */
   const QUESTS = [
@@ -38,9 +42,8 @@ function init() {
   const RC = 3.35;          // радиус орбиты карточек
   const TUBE_R = 0.15;      // толщина трубы
   const CW = 2.6, CH = 1.625, CM = 0.42; // карточка 16:10 + поле под свечение
-  const S_START = -5.2, S_END = N - 1 + 1.6;
-  const S_INTRO = -2.55;    // положение камеры до закрепления секции
-  const FUNNEL_A = -1.7, FUNNEL_B = -0.3; // где вертикальный луч раскрывается в спираль
+  const S_START = -3.8, S_END = N - 1 + 1.6;
+  const S_INTRO = -2.4;
   const BG = new THREE.Color('#060a15');
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,9 +54,11 @@ function init() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch (e) {
+    zone.classList.add('qs-nogl');
     section.classList.add('qs-nogl');
     return;
   }
+  zone.classList.add('qs-ready');
   section.classList.add('qs-ready');
   renderer.setClearColor(BG, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -65,12 +70,112 @@ function init() {
   const world = new THREE.Group();
   scene.add(world);
 
-  /* центр-линия: вход сверху по оси, раскрытие воронкой, затем спираль */
+  /* ---------- фон: гипнотический вихрь (движется ТОЛЬКО от скролла) ---------- */
+  const hypnoMat = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      uAspect: { value: 16 / 9 },
+      uCenter: { value: new THREE.Vector2(0.555, 0.56) },
+      uSpin: { value: 0 },
+      uTravel: { value: 0 },
+      uFade: { value: 1 },
+      uEmergence: { value: 0 },
+      uBg: { value: BG }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.9999, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uAspect;
+      uniform vec2 uCenter;
+      uniform float uSpin;
+      uniform float uTravel;
+      uniform float uFade;
+      uniform float uEmergence;
+      uniform vec3 uBg;
+      varying vec2 vUv;
+
+      void main() {
+        if (uFade <= 0.001) {
+          gl_FragColor = vec4(uBg, 1.0);
+          return;
+        }
+        vec2 d = (vUv - uCenter) * vec2(uAspect, 1.0);
+        float r = length(d);
+        float ang = atan(d.y, d.x);
+        float logR = log(max(r, 0.012));
+
+        // 8 закрученных лент-полос: при росте uSpin вращаются по часовой стрелке
+        float arms = 8.0;
+        float twist = 3.4;
+        float phase = ang * arms + logR * twist + uSpin * arms;
+        float wave = sin(phase);
+        // Чёткие, но мягкие чёрно-бирюзовые переходы
+        float stripe = smoothstep(-0.28, 0.28, wave);
+        float coreRib = smoothstep(0.55, 0.98, wave);
+
+        // Кольца глубины тоннеля (привязаны только к uTravel от скролла)
+        float depth = 0.44 / (r + 0.085);
+        float rings = 0.80 + 0.20 * sin(depth * 3.2 - uTravel * 5.0);
+
+        // Линейное пространство (OutputPass переведёт в sRGB) — не пробивает порог bloom 0.80
+        vec3 blackBand = vec3(0.0018, 0.0036, 0.0085);
+        vec3 tealMid = vec3(0.0, 0.145, 0.205);
+        vec3 tealHi = vec3(0.0, 0.34, 0.43);
+
+        vec3 bandCol = mix(blackBand, mix(tealMid, tealHi, coreRib * 0.85), stripe);
+        bandCol *= rings;
+
+        // Тонкие светящиеся кромки между чёрными и сине-бирюзовыми полосами
+        float edge = exp(-pow(wave * 5.2, 2.0));
+        bandCol += vec3(0.14, 0.86, 1.0) * edge * 0.085;
+
+        // Глубина тоннеля: тёмный центр, мягкая середина, спокойная виньетка по краям
+        float centerHole = smoothstep(0.015, 0.19, r);
+        float midBoost = mix(0.68, 1.18, smoothstep(0.08, 0.34, r) * (1.0 - smoothstep(0.42, 0.95, r)));
+        float vignette = 1.0 - smoothstep(0.38, 1.12, r) * 0.82;
+        vec3 col = mix(blackBand, bandCol * midBoost, centerHole) * vignette;
+
+        // Объёмное бирюзовое контровое свечение за актёром
+        col += vec3(0.0, 0.24, 0.31) * exp(-r * 3.5) * 0.68;
+
+        // Зажжение одной выходящей ленты вихря в момент прокрутки вниз
+        float armDelta = mod(ang + logR * (twist / arms) + uSpin + 0.8, 6.2831853) - 3.14159265;
+        float armGlow = exp(-pow(armDelta * 4.5, 2.0)) * smoothstep(0.03, 0.28, r) * (1.0 - smoothstep(0.55, 1.15, r));
+        col += vec3(0.24, 0.97, 1.0) * armGlow * uEmergence * 1.18;
+
+        // Лёгкое усиление самой воронки в глазу при выходе нити
+        col += vec3(0.14, 0.86, 1.0) * exp(-r * 8.0) * uEmergence * 0.72;
+
+        col = max(uBg * 0.6, col);
+        gl_FragColor = vec4(mix(uBg, col, uFade), 1.0);
+      }`
+  });
+  const hypnoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), hypnoMat);
+  hypnoQuad.frustumCulled = false;
+  hypnoQuad.renderOrder = -100;
+  scene.add(hypnoQuad);
+
+  /* ---------- центр-линия: плавно вытекает из вихря гипноза в 3D-спираль ---------- */
   function centerAt(s) {
-    const r = RT * smooth(FUNNEL_A, FUNNEL_B, s);
     const a = s * DA;
-    return new THREE.Vector3(r * Math.sin(a), -s * DH, r * Math.cos(a));
+    const tOut = smooth(S_START, -0.5, s);
+    const arc = Math.sin(Math.PI * smooth(-3.4, -0.35, s));
+    const r = 0.14 + (RT - 0.14) * tOut + 0.52 * arc;
+    let y;
+    if (s >= 0) {
+      y = -s * DH;
+    } else {
+      const u = -s;
+      y = DH * (u - 0.52 * u * smooth(0.15, 3.8, u));
+    }
+    return new THREE.Vector3(r * Math.sin(a), y, r * Math.cos(a));
   }
+
   const SEG = 2600, RAD = 28;
   const centers = [], tangents = [], normals = [], binormals = [];
   for (let i = 0; i <= SEG; i++) centers.push(centerAt(S_START + (S_END - S_START) * i / SEG));
@@ -128,7 +233,7 @@ function init() {
     uniform vec3 uBg; uniform float uFogNear; uniform float uFogFar;
     vec3 applyFog(vec3 c, float depth){ return mix(c, uBg, smoothstep(uFogNear, uFogFar, depth) * 0.92); }`;
   const common = () => ({
-    uTime: { value: 0 }, uReveal: { value: 0 }, uBg: { value: BG },
+    uTime: { value: 0 }, uReveal: { value: -0.01 }, uBg: { value: BG },
     uFogNear: { value: 9.5 }, uFogFar: { value: 22 }
   });
 
@@ -149,7 +254,7 @@ function init() {
       varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
       ${FOG}
       void main(){
-        if (vUv.x > uReveal) discard;
+        if (vUv.x > uReveal || uReveal <= 0.001) discard;
         vec3 N = normalize(vN), V = normalize(vV);
         float ndv = clamp(dot(N, V), 0.0, 1.0);
         float k = vUv.x * uStripes + vUv.y * 2.0 - uTime * 0.55;
@@ -169,14 +274,15 @@ function init() {
         col += vec3(0.8, 1.0, 1.0) * spec * 0.45;
         float p = fract(vUv.x * 2.6 - uTime * 0.09);
         col += vec3(0.3, 1.0, 1.0) * exp(-pow((p - 0.5) * 70.0, 2.0)) * 1.2;
-        float head = exp(-(uReveal - vUv.x) * 260.0);
+        float headStrength = smoothstep(0.0, 0.05, uReveal);
+        float head = exp(-(uReveal - vUv.x) * 240.0) * headStrength;
         col += vec3(0.75, 1.0, 1.0) * head * 2.4;
         gl_FragColor = vec4(applyFog(col, vDepth), 1.0);
       }`
   });
   const tubeGeo = buildTube((u) => {
     const s = S_START + u * LEN;
-    return TUBE_R * (0.14 + 0.86 * smooth(FUNNEL_A - 0.6, FUNNEL_B, s));
+    return TUBE_R * (0.22 + 0.78 * smooth(-3.6, -0.45, s));
   }, null, RAD);
   world.add(new THREE.Mesh(tubeGeo, tubeMat));
 
@@ -189,19 +295,22 @@ function init() {
     fragmentShader: `uniform float uTime; uniform float uReveal; uniform vec3 uColor; varying vec2 vUv; varying float vDepth;
       ${FOG}
       void main(){
-        if (vUv.x > uReveal - 0.002) discard;
+        if (vUv.x > uReveal - 0.002 || uReveal <= 0.005) discard;
         float dash = 0.55 + 0.45 * sin(vUv.x * 900.0 - uTime * 6.0);
         vec3 c = uColor * (0.22 + 0.4 * dash);
         float fade = 1.0 - smoothstep(uFogNear, uFogFar, vDepth) * 0.9;
         gl_FragColor = vec4(c * fade, 1.0);
       }`
   });
-  const WRAP = 2.4 * LEN; // витков нити
+  const WRAP = 2.4 * LEN;
   [0, Math.PI].forEach((ph) => {
-    const g = buildTube(() => 0.011, (i, u) => {
+    const g = buildTube((u) => {
+      const s = S_START + u * LEN;
+      return 0.004 + 0.007 * smooth(-3.6, -0.45, s);
+    }, (i, u) => {
       const th = u * WRAP * Math.PI * 2 + ph;
       const s = S_START + u * LEN;
-      const rr = (TUBE_R + 0.085) * (0.2 + 0.8 * smooth(FUNNEL_A - 0.6, FUNNEL_B, s));
+      const rr = (TUBE_R + 0.085) * (0.16 + 0.84 * smooth(-3.6, -0.45, s));
       return normals[i].clone().multiplyScalar(Math.cos(th) * rr).add(binormals[i].clone().multiplyScalar(Math.sin(th) * rr));
     }, 6);
     world.add(new THREE.Mesh(g, wireMat));
@@ -215,16 +324,17 @@ function init() {
   sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
   sparkGeo.setAttribute('aSeed', new THREE.BufferAttribute(sparkSeed, 1));
   const sparkMat = new THREE.ShaderMaterial({
-    uniforms: { uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uPx: { value: 1 }, uAlpha: { value: 0 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float aSeed; uniform float uPx; varying float vA;
       void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
         vA = 0.5 + 0.5 * aSeed; gl_PointSize = (26.0 + 30.0 * aSeed) * uPx / -mv.z; }`,
-    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d);
-      gl_FragColor = vec4(vec3(0.6, 1.0, 1.0) * a * a * 1.8 * vA, 1.0); }`
+    fragmentShader: `uniform float uAlpha; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d);
+      gl_FragColor = vec4(vec3(0.6, 1.0, 1.0) * a * a * 1.8 * vA * uAlpha, 1.0); }`
   });
   world.add(new THREE.Points(sparkGeo, sparkMat));
 
-  /* ---- звёздная пыль вокруг ---- */
+  /* ---- звёздная пыль вокруг (появляется при переходе в спираль) ---- */
   const DUST = isSmall() ? 900 : 1800;
   const dPos = new Float32Array(DUST * 3), dSeed = new Float32Array(DUST);
   for (let i = 0; i < DUST; i++) {
@@ -236,14 +346,15 @@ function init() {
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
   dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dSeed, 1));
   const dustMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uPx: { value: 1 }, uAlpha: { value: 0 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPx; varying float vA;
       void main(){ vec3 p = position; p.y += sin(uTime * 0.25 + aSeed * 30.0) * 0.25;
         vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv;
         vA = (0.25 + 0.75 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 50.0))) * (1.0 - smoothstep(8.0, 24.0, -mv.z));
         gl_PointSize = (6.0 + 10.0 * aSeed) * uPx / -mv.z * 4.0; }`,
-    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d);
-      gl_FragColor = vec4(mix(vec3(0.2,0.55,1.0), vec3(0.5,1.0,1.0), vA) * a * vA * 0.7, 1.0); }`
+    fragmentShader: `uniform float uAlpha; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d);
+      gl_FragColor = vec4(mix(vec3(0.2,0.55,1.0), vec3(0.5,1.0,1.0), vA) * a * vA * 0.7 * uAlpha, 1.0); }`
   });
   const dust = new THREE.Points(dustGeo, dustMat);
   scene.add(dust);
@@ -251,7 +362,6 @@ function init() {
   /* ---- карточки ---- */
   const cardGeo = new THREE.PlaneGeometry(CW + CM * 2, CH + CM * 2);
   const cards = [];
-  const loader = new THREE.TextureLoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   function makeCardTexture(q, i, img) {
@@ -332,7 +442,6 @@ function init() {
     const pivot = new THREE.Group();
     pivot.add(mesh);
     world.add(pivot);
-    // узел-кольцо на трубе в месте крепления карточки
     const k = idxAt(i);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(TUBE_R + 0.11, 0.022, 10, 64),
@@ -341,7 +450,6 @@ function init() {
     ring.position.copy(centers[k]);
     ring.lookAt(centers[k].clone().add(tangents[k]));
     world.add(ring);
-    // тонкая «нить» от трубы к карточке
     const a = i * DA;
     const from = centers[k].clone().add(new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(TUBE_R + 0.12));
     const to = new THREE.Vector3(Math.sin(a) * (RC - 0.05), -i * DH, Math.cos(a) * (RC - 0.05));
@@ -366,7 +474,8 @@ function init() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.42, 0.8);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  if (new URLSearchParams(location.search).has('nobloom')) bloom.enabled = false;
+  const params = new URLSearchParams(location.search);
+  if (params.has('nobloom')) bloom.enabled = false;
 
   /* ---------- UI ---------- */
   const ui = {
@@ -406,19 +515,40 @@ function init() {
   }
   showInfo(0);
 
-  /* ---------- прокрутка → положение на спирали ---------- */
-  const debug = new URLSearchParams(location.search).get('qs');
+  /* ---------- прокрутка → состояние гипноза и спирали ---------- */
+  const debugQs = params.get('qs');
+  const debugH = params.get('h');
+  const isDebug = debugQs !== null || debugH !== null;
+
   function scrollState() {
-    const rect = section.getBoundingClientRect();
+    const heroRect = hero.getBoundingClientRect();
+    const spiralRect = section.getBoundingClientRect();
     const vh = innerHeight;
-    const total = Math.max(1, section.offsetHeight - vh);
-    if (rect.top > 0) {
-      const intro = THREE.MathUtils.clamp(1 - rect.top / vh, 0, 1);
-      return { s: THREE.MathUtils.lerp(S_INTRO, 0, easeInOut(intro)), reveal: THREE.MathUtils.lerp(S_START, -0.5, intro) };
+    const heroH = Math.max(1, heroRect.height);
+    const h = THREE.MathUtils.clamp(-heroRect.top / heroH, 0, 1);
+
+    if (spiralRect.top > 0) {
+      return {
+        s: THREE.MathUtils.lerp(S_INTRO, 0, easeInOut(h)),
+        reveal: h < 0.015 ? S_START - 0.05 : THREE.MathUtils.lerp(S_START, 0.55, smooth(0.015, 1.0, h)),
+        spin: h * 1.45,
+        travel: h * 1.35,
+        fade: 1.0 - smooth(0.24, 0.94, h),
+        emergence: smooth(0.02, 0.28, h) * (1.0 - smooth(0.68, 0.98, h)),
+        h
+      };
     }
-    const p = THREE.MathUtils.clamp(-rect.top / total, 0, 1);
+    const p = THREE.MathUtils.clamp(-spiralRect.top / Math.max(1, section.offsetHeight - vh), 0, 1);
     const s = p * (N - 1);
-    return { s, reveal: Math.max(0.4, s + 1.9) };
+    return {
+      s,
+      reveal: Math.max(0.55, s + 1.9),
+      spin: 1.45,
+      travel: 1.35,
+      fade: 0,
+      emergence: 0,
+      h: 1
+    };
   }
   function scrollTopFor(i) {
     const top = section.getBoundingClientRect().top + scrollY;
@@ -437,35 +567,34 @@ function init() {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(nearest() - 1); }
   });
 
-  /* ---------- указатель: наведение, клик, перетаскивание ---------- */
+  /* ---------- указатель: наведение, клик, перетаскивание (на .qs-hit) ---------- */
   const ray = new THREE.Raycaster();
   const ptr = new THREE.Vector2(-9, -9), ptrSmooth = new THREE.Vector2();
   let hovered = -1, drag = null;
   function setPtr(e) {
-    const r = canvas.getBoundingClientRect();
+    const r = hitEl.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   }
   function pick() {
     ray.setFromCamera(ptr, camera);
     const hits = ray.intersectObjects(cards.filter((c) => c.appear > 0.5).map((c) => c.mesh), false);
     for (const h of hits) {
-      // попадание только по самой карточке, не по полю свечения
       const lp = h.object.worldToLocal(h.point.clone());
       if (Math.abs(lp.x) <= CW / 2 && Math.abs(lp.y) <= CH / 2) return h.object.userData.index;
     }
     return -1;
   }
-  canvas.addEventListener('pointermove', (e) => {
+  hitEl.addEventListener('pointermove', (e) => {
     setPtr(e);
     if (drag) {
       const dx = e.clientX - drag.x;
       if (Math.abs(dx) > 6) drag.moved = true;
       const per = (section.offsetHeight - innerHeight) / (N - 1);
-      scrollTo({ top: drag.scroll - dx / (canvas.clientWidth * 0.32) * per, behavior: 'auto' });
+      scrollTo({ top: drag.scroll - dx / (hitEl.clientWidth * 0.32) * per, behavior: 'auto' });
     }
   });
-  canvas.addEventListener('pointerleave', () => { ptr.set(-9, -9); });
-  canvas.addEventListener('pointerdown', (e) => {
+  hitEl.addEventListener('pointerleave', () => { ptr.set(-9, -9); });
+  hitEl.addEventListener('pointerdown', (e) => {
     setPtr(e);
     drag = { x: e.clientX, scroll: scrollY, moved: false, id: e.pointerId };
   });
@@ -483,13 +612,26 @@ function init() {
       goTo(nearest() + 1 > N - 1 ? 0 : nearest() + 1);
     }
   };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', () => { drag = null; });
+  hitEl.addEventListener('pointerup', endDrag);
+  hitEl.addEventListener('pointercancel', () => { drag = null; });
 
-  /* ---------- размер ---------- */
-  let W = 0, H = 0, camDist = 7.6, viewShift = 0;
+  /* ---------- размер и смещение камеры ---------- */
+  let W = 0, H = 0, camDist = 7.6;
+  let lastOx = 1e9, lastOy = 1e9;
+  function applyViewOffset(hBlend) {
+    // desktop: 55.5% (-0.055) на герое → 60% (-0.10) в спирали
+    // mobile:  центр по X, вверх (-0.15) на герое → выше над панелью (+0.09) в спирали
+    const ox = isSmall() ? 0 : -W * THREE.MathUtils.lerp(0.055, 0.10, hBlend);
+    const oy = isSmall() ? H * THREE.MathUtils.lerp(-0.15, 0.09, hBlend) : 0;
+    if (Math.abs(ox - lastOx) > 0.25 || Math.abs(oy - lastOy) > 0.25) {
+      lastOx = ox; lastOy = oy;
+      camera.setViewOffset(W, H, ox, oy, W, H);
+      camera.updateProjectionMatrix();
+    }
+  }
   function resize() {
-    W = sticky.clientWidth; H = sticky.clientHeight;
+    W = canvas.clientWidth || innerWidth;
+    H = canvas.clientHeight || innerHeight;
     const px = Math.min(devicePixelRatio || 1, isSmall() ? 1.5 : 1.75);
     renderer.setPixelRatio(px);
     renderer.setSize(W, H, false);
@@ -499,25 +641,36 @@ function init() {
     camera.aspect = W / H;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     camDist = Math.max(7.6, (CW * 1.42 / 2) / (t * camera.aspect));
-    // десктоп: спираль чуть правее центра (на оси актёра); телефон: выше, над панелью
-    if (isSmall()) camera.setViewOffset(W, H, 0, H * 0.09, W, H);
-    else camera.setViewOffset(W, H, -W * 0.1, 0, W, H);
-    camera.updateProjectionMatrix();
+    hypnoMat.uniforms.uAspect.value = W / H;
+    if (isSmall()) hypnoMat.uniforms.uCenter.value.set(0.50, 0.65);
+    else hypnoMat.uniforms.uCenter.value.set(0.555, 0.56);
+    lastOx = 1e9;
+    applyViewOffset(state.h);
     sparkMat.uniforms.uPx.value = H * px / 900;
     dustMat.uniforms.uPx.value = H * px / 900;
   }
+
+  /* ---------- цикл ---------- */
+  const state = { s: S_INTRO, reveal: S_START - 0.05, spin: 0, travel: 0, fade: 1, emergence: 0, h: 0 };
   addEventListener('resize', resize);
   resize();
 
-  /* ---------- цикл ---------- */
-  const state = { s: S_INTRO, reveal: S_START };
   let visible = true, last = performance.now(), time = 0;
-  new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) { last = performance.now(); requestAnimationFrame(frame); } },
-    { rootMargin: '200px 0px' }).observe(section);
-  if (debug !== null) {
+  new IntersectionObserver((en) => {
+    visible = en[0].isIntersecting;
+    if (visible) { last = performance.now(); requestAnimationFrame(frame); }
+  }, { rootMargin: '200px 0px' }).observe(zone);
+
+  if (debugH !== null) {
     requestAnimationFrame(() => {
-      const v = parseFloat(debug);
-      if (v >= 0) scrollTo(0, scrollTopFor(v)); else scrollTo(0, section.getBoundingClientRect().top + scrollY - innerHeight * (1 + v / 2));
+      const hv = THREE.MathUtils.clamp(parseFloat(debugH), 0, 1);
+      scrollTo(0, hv * hero.offsetHeight);
+    });
+  } else if (debugQs !== null) {
+    requestAnimationFrame(() => {
+      const v = parseFloat(debugQs);
+      if (v >= 0) scrollTo(0, scrollTopFor(v));
+      else scrollTo(0, section.getBoundingClientRect().top + scrollY - innerHeight * (1 + v / 2));
     });
   }
 
@@ -527,45 +680,73 @@ function init() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += reduced ? dt * 0.25 : dt;
+
     const target = scrollState();
     const kf = (rate) => 1 - Math.exp(-dt * rate);
-    const k = 1 - Math.exp(-dt * (drag ? 14 : 5));
-    state.s += (target.s - state.s) * k;
-    state.reveal += (target.reveal - state.reveal) * (1 - Math.exp(-dt * 3.2));
-    if (debug !== null) { state.s = target.s; state.reveal = target.reveal; }
+    if (isDebug) {
+      state.s = target.s; state.reveal = target.reveal;
+      state.spin = target.spin; state.travel = target.travel;
+      state.fade = target.fade; state.emergence = target.emergence;
+      state.h = target.h;
+    } else {
+      const ks = kf(drag ? 14 : 6.0);
+      const kh = kf(6.5);
+      state.s += (target.s - state.s) * ks;
+      state.reveal += (target.reveal - state.reveal) * kf(4.2);
+      state.spin += (target.spin - state.spin) * kh;
+      state.travel += (target.travel - state.travel) * kh;
+      state.fade += (target.fade - state.fade) * kh;
+      state.emergence += (target.emergence - state.emergence) * kh;
+      state.h += (target.h - state.h) * kh;
+    }
+
+    // фон-гипноз (зависит ТОЛЬКО от scroll-state, НЕ от time!)
+    hypnoMat.uniforms.uSpin.value = state.spin;
+    hypnoMat.uniforms.uTravel.value = state.travel;
+    hypnoMat.uniforms.uFade.value = state.fade;
+    hypnoMat.uniforms.uEmergence.value = state.emergence;
+    // Для отладки/проверки: убедиться, что в покое гипноз неподвижен
+    if (params.has('debug')) window.__hypnoState = { spin: state.spin, travel: state.travel, fade: state.fade, h: state.h };
+
+    applyViewOffset(easeInOut(THREE.MathUtils.clamp(state.h, 0, 1)));
 
     const s = state.s;
-    world.rotation.y = -s * DA + (reduced ? 0 : Math.sin(time * 0.35) * 0.025);
+    world.rotation.y = -s * DA + (reduced ? 0 : Math.sin(time * 0.35) * 0.025 * smooth(-0.6, 0, s));
     ptrSmooth.lerp(ptr.x < -5 ? new THREE.Vector2() : ptr, 0.05);
     const camY = -s * DH + 0.2;
     const par = smooth(-1.2, 0, s);
     camera.position.set(ptrSmooth.x * 0.35 * par, camY + ptrSmooth.y * 0.2 * par + 0.25, RC + camDist);
     camera.lookAt(0, camY - 0.05, 0);
 
-    const uRev = sToU(state.reveal);
+    const uRev = THREE.MathUtils.clamp(sToU(state.reveal), -0.01, 1.0);
     tubeMat.uniforms.uTime.value = time; tubeMat.uniforms.uReveal.value = uRev;
     wireMat.uniforms.uTime.value = time; wireMat.uniforms.uReveal.value = uRev;
-    dustMat.uniforms.uTime.value = time;
+    const dustAlpha = 1.0 - state.fade;
+    dustMat.uniforms.uTime.value = time; dustMat.uniforms.uAlpha.value = dustAlpha;
+    sparkMat.uniforms.uAlpha.value = uRev > 0.02 ? 1.0 : 0.0;
     dust.rotation.y = time * 0.01 - s * 0.15;
 
     // искры
-    for (let i = 0; i < SPARKS; i++) {
-      const ss = S_START + 1 + ((sparkSeed[i] + time * (0.012 + 0.01 * sparkSeed[i])) % 1) * (state.reveal - S_START - 1);
-      const id = idxAt(ss), th = sparkSeed[i] * 40 + time * 2;
-      tmp.copy(centers[id]).addScaledVector(normals[id], Math.cos(th) * (TUBE_R + 0.06)).addScaledVector(binormals[id], Math.sin(th) * (TUBE_R + 0.06));
-      sparkPos[i * 3] = tmp.x; sparkPos[i * 3 + 1] = tmp.y; sparkPos[i * 3 + 2] = tmp.z;
+    if (uRev > 0.02) {
+      const span = Math.max(0.05, state.reveal - S_START - 0.35);
+      for (let i = 0; i < SPARKS; i++) {
+        const ss = S_START + 0.2 + ((sparkSeed[i] + time * (0.012 + 0.01 * sparkSeed[i])) % 1) * span;
+        const id = idxAt(ss), th = sparkSeed[i] * 40 + time * 2;
+        tmp.copy(centers[id]).addScaledVector(normals[id], Math.cos(th) * (TUBE_R + 0.06)).addScaledVector(binormals[id], Math.sin(th) * (TUBE_R + 0.06));
+        sparkPos[i * 3] = tmp.x; sparkPos[i * 3 + 1] = tmp.y; sparkPos[i * 3 + 2] = tmp.z;
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
     }
-    sparkGeo.attributes.position.needsUpdate = true;
 
-    // наведение
-    hovered = (ptr.x < -5 || drag) ? -1 : pick();
-    canvas.style.cursor = hovered >= 0 ? 'pointer' : (drag && drag.moved ? 'grabbing' : 'grab');
+    // наведение только в секции спирали
+    hovered = (ptr.x < -5 || drag || state.h < 0.85) ? -1 : pick();
+    hitEl.style.cursor = hovered >= 0 ? 'pointer' : (drag && drag.moved ? 'grabbing' : 'grab');
 
     // карточки
     const ROT_K = 0.5;
     cards.forEach((c, i) => {
       const a = i * DA;
-      const w = a + world.rotation.y;               // мировой угол карточки
+      const w = a + world.rotation.y;
       const bob = reduced ? 0 : Math.sin(time * 0.9 + i * 1.3) * 0.05;
       c.pivot.position.set(Math.sin(a) * RC, -i * DH + bob, Math.cos(a) * RC);
       c.pivot.rotation.set(0, a - ROT_K * wrapAngle(w), 0);
@@ -583,7 +764,6 @@ function init() {
       c.tether.material.opacity = c.appear * (0.35 + 0.5 * c.active);
       c.ring.scale.setScalar(1 + 0.25 * c.active + 0.08 * Math.sin(time * 3 + i));
     });
-    // сортировка прозрачных карточек по глубине
     cards.forEach((c) => { c.pivot.getWorldPosition(tmp); c.mesh.renderOrder = 10 + tmp.z; });
 
     if (s > -0.5) showInfo(nearest());
