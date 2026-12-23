@@ -109,29 +109,38 @@ export function createMasterPath() {
   const P = [];
   const push = (x, y, z) => P.push(new THREE.Vector3(x, y, z));
 
-  // 1) Акт 1: Зарождение в центре гипноза (0, 0, -3.5) → раскрутка вперёд
-  push(0.0, 0.0, -3.6);
-  push(0.45, 0.35, -2.5);
-  push(0.85, -0.35, -1.5);
-  push(-0.65, -0.7, -0.7);
-  push(-1.35, -0.1, 0.0);
-  push(-0.2, 0.65, 0.45);
-  push(0.95, -0.45, 0.55);
+  // 1) Акт 1: 20-точечная спираль по часовой стрелке из самого центра гипноза (100% голубая)
+  let birthEndPt = new THREE.Vector3();
+  for (let k = 0; k <= 20; k++) {
+    const t = k / 20;
+    const ang = -0.35 - t * Math.PI * 2.55;
+    const rad = 0.015 + Math.pow(t, 1.55) * 1.95;
+    const z = THREE.MathUtils.lerp(-9.2, 1.15, Math.pow(t, 0.88));
+    const y = Math.sin(ang) * rad - Math.pow(t, 2.2) * 0.65;
+    const x = Math.cos(ang) * rad;
+    push(x, y, z);
+    if (k === 20) birthEndPt.set(x, y, z);
+  }
 
-  // 2) Акт 2: Малиновый обхват карточки Праздника (центр (0, -4.4, 0)) — широко снаружи фото
-  const bdayAnchor = new THREE.Vector3(-4.65, BDAY_Y, 0.55);
-  push(-1.85, -1.9, 0.35);
-  push(-3.95, -2.55, 0.45);
-  push(-4.65, BDAY_Y, 0.55);          // левое крыло обхвата
-  push(-3.55, BDAY_Y - 2.35, 0.65);
-  push(0.0, BDAY_Y - 2.55, 0.72);     // нижняя дуга перед зрителем
-  push(3.55, BDAY_Y - 2.35, 0.65);
-  push(4.65, BDAY_Y, 0.45);           // правое крыло обхвата
-  push(3.45, BDAY_Y + 2.35, -0.35);
-  push(0.35, BDAY_Y + 2.05, -1.45);   // мягкий виток позади карточки
-  push(-1.45, -6.4, -0.95);
-  push(-0.65, -8.1, 0.25);
-  push(0.0, -9.2, 0.85);
+  // 2) Акт 2: Заход (голубой → малиновый) и вынос карточки Праздника вперёд к зрителю
+  const bdayApproachPt = new THREE.Vector3(-3.55, -2.95, -0.35);
+  push(-1.35, -2.05, 0.35);
+  push(bdayApproachPt.x, bdayApproachPt.y, bdayApproachPt.z);
+
+  const bdayAnchor = new THREE.Vector3(-4.55, BDAY_Y - 0.55, 0.35);
+  const bdayBotPt = new THREE.Vector3(0.0, BDAY_Y - 2.45, 1.55);
+  const bdayRightPt = new THREE.Vector3(4.60, BDAY_Y - 0.35, 0.35);
+  const bdayExitPt = new THREE.Vector3(0.0, -9.2, 0.88);
+  push(bdayAnchor.x, bdayAnchor.y, bdayAnchor.z);
+  push(-3.15, BDAY_Y - 2.25, 1.15);
+  push(bdayBotPt.x, bdayBotPt.y, bdayBotPt.z);     // нижняя несущая дуга вперёд к зрителю
+  push(3.15, BDAY_Y - 2.15, 1.10);
+  push(bdayRightPt.x, bdayRightPt.y, bdayRightPt.z);
+  push(4.15, BDAY_Y + 1.70, -0.55);
+  push(1.55, BDAY_Y + 2.45, -1.45);                 // мягкая дуга позади верха карточки
+  push(-0.65, BDAY_Y - 0.65, -1.75);                // аккуратный уход за карточку
+  push(-0.25, -7.85, 0.25);
+  push(bdayExitPt.x, bdayExitPt.y, bdayExitPt.z);
 
   // 3) Акт 3: Синяя спираль квестов (60° × 6 = 360°, старт и финиш лицом на +Z!)
   const qAnchors = [];
@@ -183,21 +192,31 @@ export function createMasterPath() {
     push(x, y, z);
   }
 
-  // 6) Переход Зелёный → 4-цветная U-колыбель Финала (снизу и по бокам, НЕ поверх текста!)
-  const finEnter = new THREE.Vector3(-7.4, FIN_Y + 1.85, -1.2);
+  // 6) Переход Зелёный → 4-цветная многопетлевая радуга Финала (вокруг, НЕ поверх текста!)
+  const finEnter = new THREE.Vector3(-6.8, FIN_Y + 2.6, -1.3);
   push(2.6, GREEN_Y - 1.5, -1.1);
-  push(-1.8, -40.0, -1.15);
-  push(-5.8, -42.1, -1.2);
+  push(-1.8, -40.2, -1.15);
   push(finEnter.x, finEnter.y, finEnter.z);
 
-  // Широкая U-дуга под и по бокам финальной фразы (центр (0, FIN_Y, 0))
-  const finTop = new THREE.Vector3(0.0, FIN_Y - 2.45, -0.35);
-  push(-5.6, FIN_Y - 0.65, -0.85);
-  push(-3.6, FIN_Y - 2.25, -0.5);
+  // Верхняя двойная волна (выше кикера)
+  const finTop = new THREE.Vector3(0.2, FIN_Y + 2.25, -0.85);
+  push(-4.4, FIN_Y + 1.85, -0.9);
+  push(-2.2, FIN_Y + 2.60, -0.8);
   push(finTop.x, finTop.y, finTop.z);
-  push(3.6, FIN_Y - 2.25, -0.5);
-  push(5.6, FIN_Y - 0.55, -0.85);
-  push(7.6, FIN_Y + 1.75, -1.25);
+  push(2.6, FIN_Y + 2.62, -0.8);
+  // Правая петля (снаружи заголовка)
+  push(5.0, FIN_Y + 1.65, -0.65);
+  push(5.55, FIN_Y - 0.15, -0.5);
+  push(4.55, FIN_Y - 2.05, -0.45);
+  // Нижняя двойная колыбель (под кнопками)
+  push(2.1, FIN_Y - 2.55, -0.35);
+  push(0.0, FIN_Y - 2.10, -0.30);
+  push(-2.2, FIN_Y - 2.55, -0.35);
+  // Левая петля (аккуратно снаружи слева)
+  push(-4.75, FIN_Y - 1.95, -0.55);
+  push(-5.6, FIN_Y - 0.20, -0.75);
+  push(-4.65, FIN_Y + 0.95, -1.0);
+  push(-7.5, FIN_Y + 0.45, -1.5);
 
   const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal', 0.5);
   const SAMPLES = 3200;
@@ -212,11 +231,12 @@ export function createMasterPath() {
     cursor = Math.max(cursor, idx + pad);
     return idx / seg;
   };
-  const uBirthMid = findU(new THREE.Vector3(0.95, -0.45, 0.55));
+  const uBirthEnd = findU(birthEndPt);
+  const uBdayApproach = findU(bdayApproachPt);
   const uBdayLeft = findU(bdayAnchor);
-  const uBdayBot = findU(new THREE.Vector3(0.0, BDAY_Y - 2.55, 0.72));
-  const uBdayRight = findU(new THREE.Vector3(4.65, BDAY_Y, 0.45));
-  const uBdayExit = findU(new THREE.Vector3(0.0, -9.2, 0.85));
+  const uBdayBot = findU(bdayBotPt);
+  const uBdayRight = findU(bdayRightPt);
+  const uBdayExit = findU(bdayExitPt);
   const uQuests = qAnchors.map((v) => findU(v));
   const uGolds = goldAnchors.map((v) => findU(v));
   const uTurn = findU(uTurnMid);
@@ -232,7 +252,9 @@ export function createMasterPath() {
     frames,
     spacedPts,
     u: {
-      birthMid: uBirthMid,
+      birthEnd: uBirthEnd,
+      bdayApproach: uBdayApproach,
+      birthMid: uBdayApproach,
       bdayLeft: uBdayLeft,
       bdayBot: uBdayBot,
       bdayRight: uBdayRight,
@@ -262,7 +284,7 @@ export function makeMasterTubeMat(mp, bg) {
       uTime: { value: 0 },
       uReveal: { value: 0 },
       uStripes: { value: mp.totalLen * 1.18 },
-      uUMagIn: { value: u.birthMid },
+      uUMagIn: { value: u.bdayApproach },
       uUMagOut: { value: u.bdayExit },
       uUQuest0: { value: u.quests[0] },
       uUQuestEnd: { value: u.quests[u.quests.length - 1] },
@@ -354,7 +376,7 @@ export function makeMasterWireMat(mp, bg) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 }, uReveal: { value: 0 },
-      uUMagIn: { value: u.birthMid }, uUMagOut: { value: u.bdayExit },
+      uUMagIn: { value: u.bdayApproach }, uUMagOut: { value: u.bdayExit },
       uUQuest0: { value: u.quests[0] }, uUQuestEnd: { value: u.quests[u.quests.length - 1] },
       uUGold0: { value: u.golds[0] }, uUGoldEnd: { value: u.golds[3] },
       uUTurn: { value: u.turn }, uUBraid0: { value: u.braidStart }, uUBraid1: { value: u.braidFull },
@@ -420,9 +442,9 @@ export function buildFinaleBraid(mp, bg) {
     });
     const g = buildTubeFromFrames(
       frames,
-      (_uu, ul) => 0.018 + 0.036 * smooth(0.0, 0.22, ul),
+      (_uu, ul) => 0.016 + 0.032 * smooth(0.0, 0.20, ul),
       (i, _uu, ul, fr) => {
-        const tw = ul * Math.PI * 18 + ph;
+        const tw = ul * Math.PI * 28 + ph;
         const rr = 0.145 * smooth(0.0, 0.28, ul);
         return fr.normals[i].clone().multiplyScalar(Math.cos(tw) * rr).add(fr.binormals[i].clone().multiplyScalar(Math.sin(tw) * rr));
       },

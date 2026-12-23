@@ -28,7 +28,9 @@ function init() {
   const ROOT = document.body.getAttribute('data-root') || '';
   const canvas = zone.querySelector('.cinema-stage .qs-canvas');
   const actorEl = zone.querySelector('.hx-actor');
+  const atmoEl = zone.querySelector('.hx-atmo');
   const cardsEl = zone.querySelector('.hx-cards');
+  const cardsFrontEl = zone.querySelector('.hx-cards-front');
   const bdayCard = bdaySec.querySelector('.bday-card');
   const qsSticky = questSec.querySelector('.qs-sticky');
   const qsHit = questSec.querySelector('.qs-hit');
@@ -83,7 +85,7 @@ function init() {
   const hypnoMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: {
-      uAspect: { value: 16 / 9 }, uCenter: { value: new THREE.Vector2(0.60, 0.52) },
+      uAspect: { value: 16 / 9 }, uCenter: { value: new THREE.Vector2(0.56, 0.54) },
       uSpin: { value: 0 }, uTravel: { value: 0 }, uFade: { value: 1 }, uBirth: { value: 0 }, uBg: { value: BG }
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
@@ -121,18 +123,18 @@ function init() {
         col += pinCyan * edge * 0.52 * rings;
         col += vec3(0.18, 0.88, 1.0) * wire * 0.22 * rings;
 
-        // аккуратное виньетирование по краям (держим текст слева идеально читаемым)
-        float centerHole = smoothstep(0.02, 0.18, r);
+        // мягкий тёмный карман за актёром в покое, сжимается в яркое ядро при закрутке и выходе нити
+        float centerHole = smoothstep(0.03, mix(0.24, 0.08, uBirth), r);
         float vignette = 1.0 - smoothstep(0.36, 1.08, r) * 0.86;
         col = mix(baseDark, col, centerHole) * vignette;
 
-        // чистый глаз воронки, из которого при скролле вытекает 3D-нить
-        float eye = exp(-r * 6.8) * 0.34;
-        col += vec3(0.0, 0.42, 0.58) * eye;
+        // чистый глаз воронки, из которого по часовой стрелке вытекает тонкая 3D-нить
+        float eye = exp(-r * mix(6.8, 10.5, uBirth)) * mix(0.30, 0.65, uBirth);
+        col += vec3(0.0, 0.48, 0.66) * eye;
 
-        float coilWave = sin(ang * 2.0 + logR * 7.5 + uSpin * 5.5);
-        float coil = pow(max(0.0, coilWave), 6.0) * smoothstep(0.015, 0.06, r) * (1.0 - smoothstep(0.14, 0.34, r));
-        col += pinCyan * (coil * 1.15 + exp(-r * 10.5) * 0.82) * uBirth;
+        float coilWave = sin(ang * 2.0 + logR * 7.8 + uSpin * 5.8);
+        float coil = pow(max(0.0, coilWave), 6.0) * smoothstep(0.012, 0.055, r) * (1.0 - smoothstep(0.14, 0.36, r));
+        col += pinCyan * (coil * 1.25 + exp(-r * 12.0) * 0.90) * uBirth;
 
         // контролируемая яркость в покое — без засвеченного тумана под заголовком
         col = min(col, vec3(0.88 + 0.35 * uBirth));
@@ -176,7 +178,7 @@ function init() {
   const { frames, u } = mp;
   const masterTubeMat = makeMasterTubeMat(mp, BG);
   const masterTube = new THREE.Mesh(
-    buildTubeFromFrames(frames, (uu) => TUBE_R * (0.14 + 0.86 * smooth(0.0, 0.04, uu)) * (1.0 - 0.65 * smooth(u.braidStart, u.braidFull, uu)), null, 22),
+    buildTubeFromFrames(frames, (uu) => TUBE_R * (0.055 + 0.945 * smooth(0.0, u.birthEnd * 0.95, uu)) * (1.0 - 0.65 * smooth(u.braidStart, u.braidFull, uu)), null, 22),
     masterTubeMat
   );
   masterTube.renderOrder = 1;
@@ -186,7 +188,7 @@ function init() {
   [0, Math.PI].forEach((ph) => {
     const g = buildTubeFromFrames(frames, () => 0.011, (i, uu, _ul, fr) => {
       const th = uu * Math.PI * 2 * (mp.totalLen * 0.95) + ph;
-      const rr = (TUBE_R + 0.085) * (0.2 + 0.8 * smooth(0.0, 0.04, uu)) * (1.0 - 0.6 * smooth(u.braidStart, u.braidFull, uu));
+      const rr = (TUBE_R + 0.085) * (0.06 + 0.94 * smooth(0.0, u.birthEnd * 0.95, uu)) * (1.0 - 0.6 * smooth(u.braidStart, u.braidFull, uu));
       return fr.normals[i].clone().multiplyScalar(Math.cos(th) * rr).add(fr.binormals[i].clone().multiplyScalar(Math.sin(th) * rr));
     }, 6);
     const wm = new THREE.Mesh(g, masterWireMat);
@@ -487,7 +489,7 @@ function init() {
     memCamDist = Math.max(7.2, (3.15 * 1.65 / 2) / (t * camera.aspect));
     finCamDist = Math.max(8.2, (isSmall() ? 4.8 : 5.6) / (t * camera.aspect));
     hypnoMat.uniforms.uAspect.value = W / H;
-    hypnoMat.uniforms.uCenter.value.set(isSmall() ? 0.50 : 0.60, isSmall() ? 0.68 : 0.52);
+    hypnoMat.uniforms.uCenter.value.set(isSmall() ? 0.50 : 0.56, isSmall() ? 0.65 : 0.54);
     const spx = H * px / 900;
     dustMat.uniforms.uPx.value = spx; mspMat.uniforms.uPx.value = spx; bdaySparks.setPx(spx);
     lastOx = 1e9;
@@ -542,26 +544,36 @@ function init() {
       actorEl.style.visibility = aOp > 0.005 ? 'visible' : 'hidden';
       actorEl.style.setProperty('--hx-fade-scale', (1.0 - 0.06 * smooth(0.02, 0.38, state.h)).toFixed(4));
     }
+    if (atmoEl) {
+      const mOp = 1.0 - smooth(0.06, 0.42, state.h);
+      atmoEl.style.opacity = mOp.toFixed(3);
+      atmoEl.style.visibility = mOp > 0.005 ? 'visible' : 'hidden';
+    }
     if (cardsEl) {
       const cOp = 1.0 - smooth(0.04, 0.40, state.h);
       cardsEl.style.opacity = cOp.toFixed(3);
       cardsEl.style.visibility = cOp > 0.005 ? 'visible' : 'hidden';
     }
-    const hypnoFade = 1.0 - smooth(0.58, 0.98, state.h);
+    if (cardsFrontEl) {
+      const cfOp = 1.0 - smooth(0.04, 0.40, state.h);
+      cardsFrontEl.style.opacity = cfOp.toFixed(3);
+      cardsFrontEl.style.visibility = cfOp > 0.005 ? 'visible' : 'hidden';
+    }
+    const hypnoFade = 1.0 - smooth(0.56, 0.96, state.h);
     hypnoMat.uniforms.uSpin.value = state.h * 1.9 + state.b * 0.45;
     hypnoMat.uniforms.uTravel.value = state.h * 1.6;
     hypnoMat.uniforms.uFade.value = hypnoFade;
-    hypnoMat.uniforms.uBirth.value = smooth(0.16, 0.42, state.h) * (1.0 - smooth(0.75, 1.0, state.h));
+    hypnoMat.uniforms.uBirth.value = smooth(0.12, 0.40, state.h) * (1.0 - smooth(0.76, 1.0, state.h));
     if (params.has('debug')) window.__hypnoState = { spin: hypnoMat.uniforms.uSpin.value, travel: hypnoMat.uniforms.uTravel.value, fade: hypnoFade, h: state.h };
 
     /* ---- 2) ЕДИНОЕ НЕПРЕРЫВНОЕ РАСКРЫТИЕ МАСТЕР-НИТИ uReveal ---- */
     let uReveal = 0;
-    if (state.h < 0.16) {
+    if (state.h < 0.12) {
       uReveal = 0;
-    } else if (state.bEnter < 0.01) {
-      uReveal = THREE.MathUtils.lerp(0.0, u.birthMid, smooth(0.16, 1.0, state.h));
+    } else if (state.b < 0.001 && state.qEnter < 0.01) {
+      uReveal = THREE.MathUtils.lerp(0.0, u.bdayApproach, smooth(0.12, 1.0, state.h));
     } else if (state.qEnter < 0.01) {
-      uReveal = THREE.MathUtils.lerp(u.birthMid, u.bdayExit, smooth(0.0, 0.85, state.bEnter * 0.55 + state.b * 0.45));
+      uReveal = THREE.MathUtils.lerp(u.bdayApproach, u.bdayExit, smooth(0.0, 0.88, state.b));
     } else if (state.q <= 0.01) {
       uReveal = THREE.MathUtils.lerp(u.bdayExit, u.quests[0] + 0.04, state.qEnter);
     } else if (state.gEnter < 0.01) {
@@ -597,7 +609,7 @@ function init() {
         .addScaledVector(frames.normals[id], Math.cos(th) * 0.24)
         .addScaledVector(frames.binormals[id], Math.sin(th) * 0.24);
       mspPos[i * 3] = tmp.x; mspPos[i * 3 + 1] = tmp.y; mspPos[i * 3 + 2] = tmp.z;
-      if (uu < u.birthMid) cTmp.copy(cCyan);
+      if (uu < u.bdayApproach) cTmp.copy(cCyan);
       else if (uu < u.bdayExit) cTmp.copy(cMag);
       else if (uu < u.quests[NQ - 1] + 0.015) cTmp.copy(cCyan);
       else if (uu < u.turn) cTmp.copy(cGold);
@@ -612,28 +624,32 @@ function init() {
     const bSpAlpha = smooth(0.55, 0.95, state.h) * (1.0 - smooth(0.05, 0.55, state.qEnter));
     bdaySparks.update(time, smooth(0.0, 0.55, state.b), bSpAlpha);
     if (bdayCard) {
-      const cIn = smooth(0.14, 0.42, state.b);
+      const deliver = smooth(0.02, 0.46, state.b);
+      const d = easeOut(deliver);
       const cOut = smooth(0.84, 1.0, state.b);
-      const cOp = cIn * (1.0 - Math.max(cOut, smooth(0.0, 0.42, state.qEnter)));
-      const cSc = 0.22 + 0.78 * easeOut(cIn) + 0.04 * cOut;
+      const cOp = smooth(0.02, 0.22, state.b) * (1.0 - Math.max(cOut, smooth(0.0, 0.42, state.qEnter)));
+      const tx = -240 * (1 - d);
+      const ty = (95 * Math.sin(d * Math.PI) - 45 * (1 - d)) - cOut * 38;
+      const sc = 0.16 + 0.84 * d - 0.04 * cOut;
+      const ry = -22 * (1 - d), rx = 10 * (1 - d), rz = -5 * (1 - d);
       bdayCard.style.opacity = cOp.toFixed(3);
-      bdayCard.style.transform = `translateY(${(-cOut * 34).toFixed(1)}px) scale(${cSc.toFixed(3)})`;
+      bdayCard.style.transform = `perspective(1200px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotateY(${ry.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`;
       bdayCard.style.pointerEvents = cOp > 0.55 ? 'auto' : 'none';
       bdayCard.classList.toggle('is-lit', cOp > 0.65);
     }
 
     /* ---- 4) ЕДИНАЯ ПЛАВНАЯ КАМЕРА (0 телепортов!) ---- */
     ptrSmooth.lerp(ptr.x < -5 ? new THREE.Vector2() : ptr, 0.06);
-    let ox = isSmall() ? 0 : -W * 0.10;
-    let oy = isSmall() ? H * 0.18 : H * 0.02;
+    let ox = isSmall() ? 0 : -W * 0.06;
+    let oy = isSmall() ? H * 0.15 : H * 0.04;
     let tint = '#ff3b9a', dustA = Math.max(0.32, (1.0 - hypnoFade) * 0.55);
 
     // Старт: Герой
     camPos.set(0, 0, 8.2);
     camLook.set(0, 0, 0);
 
-    // Герой → Праздник (0, -4.4, 0)
-    const tHB = easeInOut(smooth(0.0, 1.0, state.bEnter));
+    // Герой → Праздник (0, -4.4, 0): держим камеру на глазе воронки, пока выходит голубая спираль
+    const tHB = easeInOut(smooth(0.56, 1.0, state.h) * 0.70 + smooth(0.0, 0.28, state.b) * 0.30);
     if (tHB > 0) {
       camPos.lerp(new THREE.Vector3(ptrSmooth.x * 0.28, BDAY_Y + ptrSmooth.y * 0.18, isSmall() ? 10.6 : 9.0), tHB);
       camLook.lerp(new THREE.Vector3(0, BDAY_Y, 0), tHB);

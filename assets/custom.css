@@ -85,7 +85,7 @@ h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
    ЭТАП 1. ЕДИНАЯ СЦЕНА: гипноз (только от скролла) → плавный выход нити → 3D-спираль
    ========================================================================== */
 .cinema-zone {
-  --hx-x: 60%;
+  --hx-x: 56%;
   position: relative;
   background: #060a15;
 }
@@ -152,7 +152,11 @@ h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
 }
 .hx-card svg { display: block; width: 100%; height: auto; }
 
-/* актёр: в полный рост и чуть дальше в глубине тоннеля, с мягкой тенью под обувью */
+.hx-cards-front {
+  z-index: 4;
+}
+
+/* актёр: возвращён крупнее и естественно вписан светом тоннеля и нижней дымкой */
 .hx-actor {
   --hx-px: 0px;
   --hx-py: 0px;
@@ -160,33 +164,31 @@ h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
   position: absolute;
   z-index: 2;
   left: var(--hx-x);
-  top: auto;
-  bottom: clamp(20px, 4svh, 48px);
-  height: clamp(460px, 72svh, 660px);
+  top: clamp(64px, 8.5svh, 108px);
+  bottom: auto;
+  height: clamp(820px, 118svh, 1280px);
   transform: translate(calc(-50% + var(--hx-px)), var(--hx-py)) scale(var(--hx-fade-scale));
-  transform-origin: 50% 55%;
+  transform-origin: 50% 42%;
   pointer-events: none;
   will-change: opacity, transform;
 }
-.hx-actor::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 62%;
-  height: 22px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(2, 6, 16, .88) 0%, rgba(0, 210, 255, .18) 48%, transparent 74%);
-  filter: blur(6px);
-  pointer-events: none;
-  z-index: -1;
-}
 .hx-actor picture, .hx-actor img { display: block; height: 100%; width: auto; }
 .hx-actor img {
-  filter: brightness(.95) contrast(1.06) saturate(.96) drop-shadow(0 0 18px rgba(0, 230, 255, .18));
-  transform-origin: 50% 55%;
+  filter: brightness(.88) contrast(1.07) saturate(.93)
+          drop-shadow(0 0 10px rgba(0, 225, 255, .30))
+          drop-shadow(0 0 34px rgba(0, 155, 220, .22));
+  transform-origin: 50% 45%;
   animation: hxBreath 6.5s ease-in-out infinite;
+}
+.hx-atmo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  will-change: opacity;
+  background:
+    linear-gradient(0deg, #060a15 0%, rgba(6, 10, 21, .84) 11%, rgba(6, 10, 21, .34) 24%, rgba(6, 10, 21, 0) 40%),
+    radial-gradient(ellipse 30% 44% at var(--hx-x) 44%, rgba(0, 225, 255, .13), rgba(0, 180, 235, .04) 52%, transparent 76%);
 }
 @keyframes hxBreath {
   0%, 100% { transform: translateY(0) scale(1); }
@@ -241,11 +243,11 @@ h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
   .cinema-zone { --hx-x: 50%; }
   .HomeHero_hero__ou4Lb { min-height: 100svh; }
   .hx-actor {
-    top: calc(var(--header-height) + 10px);
+    top: 40px;
     bottom: auto;
-    height: clamp(310px, 46svh, 430px);
+    height: min(106svh, 880px);
   }
-  .HomeHero_inner__A2j33 { padding-top: clamp(260px, 39svh, 330px) !important; padding-bottom: 24px !important; }
+  .HomeHero_inner__A2j33 { padding-top: clamp(235px, 34svh, 300px) !important; padding-bottom: 24px !important; }
   .HomeHero_copy__4GTyO { gap: 12px !important; }
   .HomeHero_medallions__7Kx_d { margin-top: 8px !important; gap: 10px !important; max-width: 210px !important; }
   .HomeHero_shade__6W9qH {
@@ -595,7 +597,7 @@ h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
   background: none;
   -webkit-background-clip: initial;
           background-clip: initial;
-  color: #2E9BFF;
+  color: #FFFFFF;
   text-shadow: none;
   filter: none;
 }

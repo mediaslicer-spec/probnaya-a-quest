@@ -7,6 +7,7 @@
   var zone = document.getElementById('cinema-zone') || hero;
   var stage = zone.querySelector('.cinema-stage') || hero;
   var layer = zone.querySelector('.hx-cards');
+  var frontLayer = zone.querySelector('.hx-cards-front');
   var actorWrap = zone.querySelector('.hx-actor');
   var actorImg = actorWrap && actorWrap.querySelector('img');
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,18 +89,19 @@
       c.rxFreq = 0.9 + Math.random() * 0.8;
       c.scaleMin = 0.26 + Math.random() * 0.08;
       c.scaleMax = (towardLeft ? 0.88 : 1.08) + Math.random() * 0.18;
-      // при полном цикле обновляем масть/номинал
+      // при полном цикле обновляем масть/номинал внутри своего слоя (заднего или переднего)
       if (initialPhase === undefined) {
         var nextEl = makeCardEl();
-        layer.replaceChild(nextEl, c.el);
+        (c.parent || layer).replaceChild(nextEl, c.el);
         c.el = nextEl;
       }
     }
 
     for (var i = 0; i < COUNT; i++) {
       var el = makeCardEl();
-      layer.appendChild(el);
-      var c = { slot: i, el: el };
+      var targetLayer = (frontLayer && i % 3 === 1) ? frontLayer : layer;
+      targetLayer.appendChild(el);
+      var c = { slot: i, el: el, parent: targetLayer };
       resetCard(c, i / COUNT); // равномерный засев по фазе — кадр сразу гармоничен
       pool.push(c);
     }
@@ -110,12 +112,12 @@
         var a = actorImg.getBoundingClientRect();
         return {
           x: a.left - h.left + a.width * 0.5,
-          y: a.top - h.top + a.height * 0.34,
+          y: a.top - h.top + a.height * 0.28,
           w: h.width,
           h: h.height
         };
       }
-      return { x: h.width * (isMob ? 0.5 : 0.60), y: h.height * 0.48, w: h.width, h: h.height };
+      return { x: h.width * (isMob ? 0.5 : 0.56), y: h.height * 0.42, w: h.width, h: h.height };
     }
 
     var running = true, rafId = 0, last = performance.now();
