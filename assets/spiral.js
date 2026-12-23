@@ -520,7 +520,7 @@ function init() {
   }
 
   /* ---------- Главный цикл ---------- */
-  let visible = true, last = performance.now(), time = 0;
+  let visible = true, painted = false, last = performance.now(), time = 0;
   new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) { last = performance.now(); requestAnimationFrame(frame); } }, { rootMargin: '200px 0px' }).observe(zone);
 
   const damp = (cur, tgt, rate, dt) => isDebug ? tgt : cur + (tgt - cur) * (1 - Math.exp(-dt * rate));
@@ -756,6 +756,10 @@ function init() {
     }
 
     composer.render(dt);
+    if (!painted) {
+      painted = true;
+      zone.classList.add('qs-gl-ready');
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
