@@ -110,12 +110,12 @@
         var a = actorImg.getBoundingClientRect();
         return {
           x: a.left - h.left + a.width * 0.5,
-          y: a.top - h.top + a.height * 0.28,
+          y: a.top - h.top + a.height * 0.34,
           w: h.width,
           h: h.height
         };
       }
-      return { x: h.width * (isMob ? 0.5 : 0.555), y: h.height * 0.38, w: h.width, h: h.height };
+      return { x: h.width * (isMob ? 0.5 : 0.60), y: h.height * 0.48, w: h.width, h: h.height };
     }
 
     var running = true, rafId = 0, last = performance.now();

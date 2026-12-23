@@ -15,15 +15,15 @@ export const ACT_CONST = {
   BDAY_Y: -4.4,
   Q_Y0: -10.0,
   Q_DA: Math.PI / 3,     // 60° между квестами → 6 шагов = ровно 360°!
-  Q_DH: 2.35,
-  Q_RT: 1.5,
-  Q_RC: 3.35,
+  Q_DH: 2.65,
+  Q_RT: 0.95,
+  Q_RC: 3.55,
   Q_COUNT: 7,
-  GOLD_Y: -28.0,
-  GREEN_Y: -35.0,
+  GOLD_Y: -30.0,
+  GREEN_Y: -37.2,
   MEM_X0: 6.0,
   MEM_STEP_X: 4.6,
-  FIN_Y: -42.5,
+  FIN_Y: -45.0,
   TUBE_R: 0.14
 };
 
@@ -118,20 +118,20 @@ export function createMasterPath() {
   push(-0.2, 0.65, 0.45);
   push(0.95, -0.45, 0.55);
 
-  // 2) Акт 2: Малиновый обхват карточки Праздника (центр (0, -4.4, 0))
-  const bdayAnchor = new THREE.Vector3(-3.8, BDAY_Y, 0.85);
-  push(-1.5, -1.75, 0.45);
-  push(-3.35, -2.65, 0.65);
-  push(-3.95, BDAY_Y, 0.85);          // левое крыло обхвата
-  push(-2.75, -6.25, 0.95);
-  push(0.0, -6.55, 1.05);             // нижняя дуга перед зрителем
-  push(2.85, -6.0, 0.92);
-  push(3.95, -4.25, 0.72);            // правое крыло обхвата
-  push(2.65, -2.45, 0.25);
-  push(0.35, -2.95, -0.75);           // мягкий виток позади карточки
-  push(-1.2, -5.6, -0.45);
-  push(-0.55, -7.8, 0.55);
-  push(0.0, -9.2, 1.15);
+  // 2) Акт 2: Малиновый обхват карточки Праздника (центр (0, -4.4, 0)) — широко снаружи фото
+  const bdayAnchor = new THREE.Vector3(-4.65, BDAY_Y, 0.55);
+  push(-1.85, -1.9, 0.35);
+  push(-3.95, -2.55, 0.45);
+  push(-4.65, BDAY_Y, 0.55);          // левое крыло обхвата
+  push(-3.55, BDAY_Y - 2.35, 0.65);
+  push(0.0, BDAY_Y - 2.55, 0.72);     // нижняя дуга перед зрителем
+  push(3.55, BDAY_Y - 2.35, 0.65);
+  push(4.65, BDAY_Y, 0.45);           // правое крыло обхвата
+  push(3.45, BDAY_Y + 2.35, -0.35);
+  push(0.35, BDAY_Y + 2.05, -1.45);   // мягкий виток позади карточки
+  push(-1.45, -6.4, -0.95);
+  push(-0.65, -8.1, 0.25);
+  push(0.0, -9.2, 0.85);
 
   // 3) Акт 3: Синяя спираль квестов (60° × 6 = 360°, старт и финиш лицом на +Z!)
   const qAnchors = [];
@@ -146,58 +146,58 @@ export function createMasterPath() {
     push(Q_RT * Math.sin(a), Q_Y0 - s * Q_DH, Q_RT * Math.cos(a));
   }
 
-  // 4) Переход Квест 07 → Жёлтая волна вправо (4 фото)
+  // 4) Переход Квест 07 → Жёлтая волна вправо (4 фото) — нить всегда глубже карточек
   const qEnd = qAnchors[Q_COUNT - 1];
-  push(qEnd.x + 1.1, qEnd.y - 1.5, 1.1);
-  push(2.6, GOLD_Y + 0.9, 0.45);
+  push(qEnd.x + 1.1, qEnd.y - 1.5, 0.3);
+  push(2.6, GOLD_Y + 0.9, -0.65);
   const goldAnchors = [];
   for (let i = 0; i < 4; i++) {
     const x = MEM_X0 + i * MEM_STEP_X;
     const y = GOLD_Y + (i % 2 === 0 ? -0.48 : 0.48);
-    const z = i % 2 === 0 ? -0.35 : -0.82;
+    const z = i % 2 === 0 ? -1.15 : -1.45;
     goldAnchors.push(new THREE.Vector3(x, y, z));
     if (i > 0) {
       const mx = x - MEM_STEP_X * 0.5;
-      push(mx, GOLD_Y + (i % 2 === 0 ? 0.58 : -0.58), -0.15);
+      push(mx, GOLD_Y + (i % 2 === 0 ? 0.58 : -0.58), -1.05);
     }
     push(x, y, z);
   }
 
   // 5) Плавная петля-разворот справа (Жёлтый → Зелёный влево)
   const gxLast = MEM_X0 + 3 * MEM_STEP_X;
-  const uTurnMid = new THREE.Vector3(gxLast + 3.85, (GOLD_Y + GREEN_Y) * 0.5, -0.35);
-  push(gxLast + 2.85, GOLD_Y - 0.95, -0.65);
-  push(gxLast + 3.85, (GOLD_Y + GREEN_Y) * 0.5, -0.35);
-  push(gxLast + 2.85, GREEN_Y + 0.95, -0.05);
+  const uTurnMid = new THREE.Vector3(gxLast + 3.85, (GOLD_Y + GREEN_Y) * 0.5, -1.15);
+  push(gxLast + 2.85, GOLD_Y - 0.95, -1.25);
+  push(gxLast + 3.85, (GOLD_Y + GREEN_Y) * 0.5, -1.15);
+  push(gxLast + 2.85, GREEN_Y + 0.95, -1.05);
 
   const greenAnchors = [];
   for (let i = 0; i < 4; i++) {
     const x = gxLast - i * MEM_STEP_X;
     const y = GREEN_Y + (i % 2 === 0 ? -0.46 : 0.46);
-    const z = i % 2 === 0 ? -0.35 : -0.82;
+    const z = i % 2 === 0 ? -1.15 : -1.45;
     greenAnchors.push(new THREE.Vector3(x, y, z));
     if (i > 0) {
       const mx = x + MEM_STEP_X * 0.5;
-      push(mx, GREEN_Y + (i % 2 === 0 ? 0.58 : -0.58), -0.15);
+      push(mx, GREEN_Y + (i % 2 === 0 ? 0.58 : -0.58), -1.05);
     }
     push(x, y, z);
   }
 
-  // 6) Переход Зелёный → 4-цветная переплетённая петля Финала
-  const finEnter = new THREE.Vector3(-7.6, FIN_Y - 0.85, -0.9);
-  push(2.6, GREEN_Y - 1.5, -0.55);
-  push(-1.8, -38.6, -0.75);
-  push(-5.8, -41.4, -0.85);
+  // 6) Переход Зелёный → 4-цветная U-колыбель Финала (снизу и по бокам, НЕ поверх текста!)
+  const finEnter = new THREE.Vector3(-7.4, FIN_Y + 1.85, -1.2);
+  push(2.6, GREEN_Y - 1.5, -1.1);
+  push(-1.8, -40.0, -1.15);
+  push(-5.8, -42.1, -1.2);
   push(finEnter.x, finEnter.y, finEnter.z);
 
-  // Театральная петля вокруг «ВАША ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ» (центр (0, -42.5, 0))
-  const finTop = new THREE.Vector3(0.0, FIN_Y + 2.75, -0.75);
-  push(-5.2, FIN_Y - 1.45, -0.35);
-  push(-2.6, FIN_Y + 0.4, -0.2);
+  // Широкая U-дуга под и по бокам финальной фразы (центр (0, FIN_Y, 0))
+  const finTop = new THREE.Vector3(0.0, FIN_Y - 2.45, -0.35);
+  push(-5.6, FIN_Y - 0.65, -0.85);
+  push(-3.6, FIN_Y - 2.25, -0.5);
   push(finTop.x, finTop.y, finTop.z);
-  push(2.6, FIN_Y + 0.4, -0.2);
-  push(5.2, FIN_Y - 1.45, -0.35);
-  push(8.4, FIN_Y - 1.05, -0.95);
+  push(3.6, FIN_Y - 2.25, -0.5);
+  push(5.6, FIN_Y - 0.55, -0.85);
+  push(7.6, FIN_Y + 1.75, -1.25);
 
   const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal', 0.5);
   const SAMPLES = 3200;
@@ -214,9 +214,9 @@ export function createMasterPath() {
   };
   const uBirthMid = findU(new THREE.Vector3(0.95, -0.45, 0.55));
   const uBdayLeft = findU(bdayAnchor);
-  const uBdayBot = findU(new THREE.Vector3(0.0, -6.55, 1.05));
-  const uBdayRight = findU(new THREE.Vector3(3.95, -4.25, 0.72));
-  const uBdayExit = findU(new THREE.Vector3(0.0, -9.2, 1.15));
+  const uBdayBot = findU(new THREE.Vector3(0.0, BDAY_Y - 2.55, 0.72));
+  const uBdayRight = findU(new THREE.Vector3(4.65, BDAY_Y, 0.45));
+  const uBdayExit = findU(new THREE.Vector3(0.0, -9.2, 0.85));
   const uQuests = qAnchors.map((v) => findU(v));
   const uGolds = goldAnchors.map((v) => findU(v));
   const uTurn = findU(uTurnMid);
@@ -436,8 +436,8 @@ export function buildFinaleBraid(mp, bg) {
   const bgMats = [];
   const fy = ACT_CONST.FIN_Y;
   [
-    { yOff: fy + 2.6, zOff: -8.5, amp: 0.72, color: '#00F0FF', op: 0.22 },
-    { yOff: fy - 2.4, zOff: -10.0, amp: 0.65, color: '#FFB82E', op: 0.18 }
+    { yOff: fy + 3.4, zOff: -8.5, amp: 0.72, color: '#00F0FF', op: 0.20 },
+    { yOff: fy - 3.3, zOff: -10.0, amp: 0.65, color: '#FFB82E', op: 0.16 }
   ].forEach((cfg, idx) => {
     const pts = [];
     for (let i = 0; i <= 100; i++) {
@@ -588,25 +588,26 @@ export function createMemoryCardsOnPath({ anchors, items, colorHex, root, dir = 
           float aa = fwidth(d) * 1.4;
           float inside = 1.0 - smoothstep(-0.04, 0.03 + aa, d);
           vec2 uv = clamp(vP / uSize + 0.5, 0.002, 0.998);
-          float edgeBlur = smoothstep(-0.26, -0.02, d);
+          float edgeBlur = smoothstep(-0.07, -0.005, d);
           vec3 sharp = texture2D(uMap, uv).rgb;
-          vec3 soft = sampleBlurred(uv, 0.011 + 0.005 * edgeBlur);
-          vec3 img = mix(sharp, soft * 0.92 + uAccent * 0.09, edgeBlur * 0.85) * (0.56 + 0.44 * uActive + 0.14 * uHover);
-          float pulse = 0.88 + 0.12 * sin(uTime * 2.0 + uPhase);
+          vec3 soft = sampleBlurred(uv, 0.007 + 0.004 * edgeBlur);
+          vec3 img = mix(sharp, soft, edgeBlur * 0.65) * (0.76 + 0.24 * uActive + 0.08 * uHover);
+          float pulse = 0.90 + 0.10 * sin(uTime * 2.0 + uPhase);
           float lit = 0.42 + 0.58 * uActive + 0.35 * uHover;
-          float border = 1.0 - smoothstep(0.0, 0.020 + aa, abs(d + 0.012));
-          float glow = exp(-max(d, 0.0) * 6.5) * (1.0 - inside * 0.92);
-          vec3 col = img * inside + uAccent * exp(d * 10.0) * inside * 0.32 * lit
-                   + mix(uAccent, vec3(1.0), 0.18) * border * (1.05 + 0.65 * lit) * pulse
-                   + uAccent * glow * (0.34 + 0.58 * lit) * pulse;
-          float alpha = max(inside * smoothstep(0.04, -0.06, d), max(border * 0.95, glow * (0.48 + 0.42 * lit)));
+          float border = 1.0 - smoothstep(0.0, 0.016 + aa, abs(d - 0.014));
+          float glow = exp(-max(d, 0.0) * 9.5) * (1.0 - inside);
+          vec3 col = img * inside
+                   + mix(uAccent, vec3(1.0), 0.16) * border * (0.85 + 0.30 * lit) * pulse
+                   + uAccent * glow * (0.22 + 0.34 * lit) * pulse;
+          float alpha = max(inside * smoothstep(0.03, -0.02, d), max(border * 0.95, glow * (0.42 + 0.38 * lit)));
           gl_FragColor = vec4(col, alpha * uAppear);
         }`
     });
     const mesh = new THREE.Mesh(cardGeo, mat);
     mesh.userData.index = i;
+    mesh.renderOrder = 10;
     const baseY = (dir > 0 ? ACT_CONST.GOLD_Y : ACT_CONST.GREEN_Y) + (i % 2 === 0 ? 0.34 : -0.26);
-    const cardPos = new THREE.Vector3(anc.x, baseY, 0.72);
+    const cardPos = new THREE.Vector3(anc.x, baseY, 0.90);
     const pivot = new THREE.Group();
     pivot.position.copy(cardPos);
     pivot.add(mesh);
@@ -617,12 +618,14 @@ export function createMemoryCardsOnPath({ anchors, items, colorHex, root, dir = 
       new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(1.45), transparent: true, opacity: 0 })
     );
     ring.position.copy(anc);
+    ring.renderOrder = 3;
     group.add(ring);
 
     const tether = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints([anc.clone(), cardPos]),
       new THREE.LineBasicMaterial({ color: new THREE.Color(colorHex).multiplyScalar(1.2), transparent: true, opacity: 0 })
     );
+    tether.renderOrder = 3;
     group.add(tether);
 
     cards.push({ item, mesh, pivot, mat, ring, tether, baseY, hover: 0, active: 0, appear: 0 });
@@ -649,12 +652,12 @@ export function createMemoryCardsOnPath({ anchors, items, colorHex, root, dir = 
       cards.forEach((c, i) => {
         c.pivot.position.y = c.baseY + (reduced ? 0 : Math.sin(time * 0.85 + i * 1.4) * 0.06);
         const d = i - s;
-        c.pivot.rotation.y = THREE.MathUtils.clamp(-d * dir * 0.26, -0.42, 0.42);
+        c.pivot.rotation.y = THREE.MathUtils.clamp(-d * dir * 0.20, -0.26, 0.26);
         c.active += (Math.max(0, 1 - Math.abs(d) * 1.15) - c.active) * kf(9);
         c.hover += ((hovered === i ? 1 : 0) - c.hover) * kf(10);
         c.appear += (vis - c.appear) * kf(7);
         c.mesh.scale.setScalar((0.78 + 0.22 * easeOut(clamp01(c.appear))) * (1 + 0.055 * c.active + 0.045 * c.hover));
-        c.mesh.position.z = 0.35 * c.active;
+        c.mesh.position.z = 0.28 * c.active;
         c.mat.uniforms.uTime.value = time;
         c.mat.uniforms.uActive.value = c.active;
         c.mat.uniforms.uHover.value = c.hover;

@@ -79,11 +79,11 @@ function init() {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-  /* ---------- АКТ 1: гипнотический фон (крутится ТОЛЬКО от скролла) ---------- */
+  /* ---------- АКТ 1: чёткая неоновая воронка в стиле мастер-нити (крутится ТОЛЬКО от скролла) ---------- */
   const hypnoMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: {
-      uAspect: { value: 16 / 9 }, uCenter: { value: new THREE.Vector2(0.555, 0.56) },
+      uAspect: { value: 16 / 9 }, uCenter: { value: new THREE.Vector2(0.60, 0.52) },
       uSpin: { value: 0 }, uTravel: { value: 0 }, uFade: { value: 1 }, uBirth: { value: 0 }, uBg: { value: BG }
     },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
@@ -94,25 +94,49 @@ function init() {
         if (uFade <= 0.001) { gl_FragColor = vec4(uBg, 1.0); return; }
         vec2 d = (vUv - uCenter) * vec2(uAspect, 1.0);
         float r = length(d), ang = atan(d.y, d.x), logR = log(max(r, 0.012));
-        float arms = 8.0, twist = 3.4;
-        float wave = sin(ang * arms + logR * twist + uSpin * arms);
-        float stripe = smoothstep(-0.28, 0.28, wave);
-        float coreRib = smoothstep(0.55, 0.98, wave);
-        float depth = 0.44 / (r + 0.085);
-        float rings = 0.80 + 0.20 * sin(depth * 3.2 - uTravel * 5.0);
-        vec3 blackBand = vec3(0.0018, 0.0036, 0.0085);
-        vec3 tealMid = vec3(0.0, 0.145, 0.205), tealHi = vec3(0.0, 0.34, 0.43);
-        vec3 bandCol = mix(blackBand, mix(tealMid, tealHi, coreRib * 0.85), stripe) * rings;
-        bandCol += vec3(0.14, 0.86, 1.0) * exp(-pow(wave * 5.2, 2.0)) * 0.085;
-        float centerHole = smoothstep(0.015, 0.19, r);
-        float midBoost = mix(0.68, 1.18, smoothstep(0.08, 0.34, r) * (1.0 - smoothstep(0.42, 0.95, r)));
-        float vignette = 1.0 - smoothstep(0.38, 1.12, r) * 0.82;
-        vec3 col = mix(blackBand, bandCol * midBoost, centerHole) * vignette;
-        col += vec3(0.0, 0.24, 0.31) * exp(-r * 3.5) * 0.62;
+
+        // 6 чётких глянцевых спиральных лент, повторяющих дизайн мастер-трубы
+        float arms = 6.0, twist = 3.2;
+        float k = (ang * arms + logR * twist + uSpin * arms) / 6.2831853;
+        float f = fract(k);
+        float band = smoothstep(0.08, 0.12, f) * (1.0 - smoothstep(0.38, 0.42, f));
+
+        // чёткие неоновые кромки вдоль каждой ленты + тонкие обвивающие нити-филаменты
+        float edge = exp(-pow((f - 0.10) * 52.0, 2.0)) + exp(-pow((f - 0.40) * 52.0, 2.0));
+        float wire = exp(-pow((fract(k * 2.0 + 0.25) - 0.5) * 44.0, 2.0));
+
+        // перспективные глубинные кольца (двигаются только от uTravel при скролле)
+        float depth = 0.48 / (r + 0.075);
+        float rings = 0.84 + 0.16 * smoothstep(-0.3, 0.6, sin(depth * 3.8 - uTravel * 5.2));
+        float spec = pow(max(0.0, sin((f - 0.25) * 10.0)), 6.0) * band;
+
+        vec3 baseDark = vec3(0.005, 0.010, 0.024);
+        vec3 cobalt = vec3(0.0, 0.24, 0.42);
+        vec3 cyanBand = vec3(0.0, 0.62, 0.86);
+        vec3 pinCyan = vec3(0.32, 0.96, 1.0);
+
+        float gradR = smoothstep(0.05, 0.55, r);
+        vec3 ribbonCol = mix(cyanBand, cobalt, gradR * 0.55) * rings + pinCyan * spec * 0.18;
+        vec3 col = mix(baseDark, ribbonCol, band);
+        col += pinCyan * edge * 0.52 * rings;
+        col += vec3(0.18, 0.88, 1.0) * wire * 0.22 * rings;
+
+        // аккуратное виньетирование по краям (держим текст слева идеально читаемым)
+        float centerHole = smoothstep(0.02, 0.18, r);
+        float vignette = 1.0 - smoothstep(0.36, 1.08, r) * 0.86;
+        col = mix(baseDark, col, centerHole) * vignette;
+
+        // чистый глаз воронки, из которого при скролле вытекает 3D-нить
+        float eye = exp(-r * 6.8) * 0.34;
+        col += vec3(0.0, 0.42, 0.58) * eye;
+
         float coilWave = sin(ang * 2.0 + logR * 7.5 + uSpin * 5.5);
         float coil = pow(max(0.0, coilWave), 6.0) * smoothstep(0.015, 0.06, r) * (1.0 - smoothstep(0.14, 0.34, r));
-        col += vec3(0.32, 0.98, 1.0) * (coil * 1.35 + exp(-r * 10.5) * 0.95) * uBirth;
-        gl_FragColor = vec4(mix(uBg, max(uBg * 0.6, col), uFade), 1.0);
+        col += pinCyan * (coil * 1.15 + exp(-r * 10.5) * 0.82) * uBirth;
+
+        // контролируемая яркость в покое — без засвеченного тумана под заголовком
+        col = min(col, vec3(0.88 + 0.35 * uBirth));
+        gl_FragColor = vec4(mix(uBg, max(uBg * 0.72, col), uFade), 1.0);
       }`
   });
   const hypnoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), hypnoMat);
@@ -155,6 +179,7 @@ function init() {
     buildTubeFromFrames(frames, (uu) => TUBE_R * (0.14 + 0.86 * smooth(0.0, 0.04, uu)) * (1.0 - 0.65 * smooth(u.braidStart, u.braidFull, uu)), null, 22),
     masterTubeMat
   );
+  masterTube.renderOrder = 1;
   scene.add(masterTube);
 
   const masterWireMat = makeMasterWireMat(mp, BG);
@@ -164,7 +189,9 @@ function init() {
       const rr = (TUBE_R + 0.085) * (0.2 + 0.8 * smooth(0.0, 0.04, uu)) * (1.0 - 0.6 * smooth(u.braidStart, u.braidFull, uu));
       return fr.normals[i].clone().multiplyScalar(Math.cos(th) * rr).add(fr.binormals[i].clone().multiplyScalar(Math.sin(th) * rr));
     }, 6);
-    scene.add(new THREE.Mesh(g, masterWireMat));
+    const wm = new THREE.Mesh(g, masterWireMat);
+    wm.renderOrder = 2;
+    scene.add(wm);
   });
 
   // 140 круглых искр, бегущих вдоль всей единой мастер-нити
@@ -187,14 +214,18 @@ function init() {
         float a = smoothstep(0.46, 0.04, d);
         gl_FragColor = vec4(mix(vC, vec3(1.0), 0.35) * a * a * 1.65 * vA * uAlpha, 1.0); }`
   });
-  scene.add(new THREE.Points(mspGeo, mspMat));
+  const mspPoints = new THREE.Points(mspGeo, mspMat);
+  mspPoints.renderOrder = 3;
+  scene.add(mspPoints);
 
   // Малиновые фоновые искры вокруг карточки Праздника
   const bdaySparks = createBirthdaySparks();
+  bdaySparks.points.renderOrder = 4;
   scene.add(bdaySparks.points);
 
   // 4-цветная переплетённая петля финала (вырастает прямо из хвоста мастер-кривой!)
   const finaleBraid = buildFinaleBraid(mp, BG);
+  finaleBraid.group.traverse((o) => { if (o.isMesh) o.renderOrder = 5; });
   scene.add(finaleBraid.group);
 
   /* ---------- АКТ 3: 7 карточек квестов вдоль 360° участка спирали ---------- */
@@ -204,8 +235,8 @@ function init() {
     const W = 1024, H = 640, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.fillStyle = '#060a15'; g.fillRect(0, 0, W, H);
     if (img) { const s = Math.max(W / img.width, H / img.height); g.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s); }
-    const gr = g.createLinearGradient(0, H * 0.35, 0, H);
-    gr.addColorStop(0, 'rgba(6,10,21,0)'); gr.addColorStop(0.55, 'rgba(6,10,21,.62)'); gr.addColorStop(1, 'rgba(6,10,21,.94)');
+    const gr = g.createLinearGradient(0, H * 0.48, 0, H);
+    gr.addColorStop(0, 'rgba(6,10,21,0)'); gr.addColorStop(0.72, 'rgba(6,10,21,.42)'); gr.addColorStop(1, 'rgba(6,10,21,.80)');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = q.accent; g.font = 'italic 700 28px "Exo 2", sans-serif';
     g.fillText(String(i + 1).padStart(2, '0') + '  /  ' + String(NQ).padStart(2, '0'), 52, 74);
@@ -235,19 +266,20 @@ function init() {
           float d = sdRound(vP, uSize * 0.5, 0.11);
           float aa = fwidth(d) * 1.2;
           float inside = 1.0 - smoothstep(-aa, aa, d);
-          float pulse = 0.85 + 0.15 * sin(uTime * 2.2 + uPhase);
+          float pulse = 0.90 + 0.10 * sin(uTime * 2.2 + uPhase);
           float lit = 0.35 + 0.65 * uActive + 0.35 * uHover;
-          float border = 1.0 - smoothstep(0.0, 0.015 + aa, abs(d + 0.008));
-          float glow = exp(-max(d, 0.0) * 8.2) * (1.0 - inside);
+          float border = 1.0 - smoothstep(0.0, 0.015 + aa, abs(d - 0.010));
+          float glow = exp(-max(d, 0.0) * 10.5) * (1.0 - inside);
           vec2 uv = vP / uSize + 0.5;
           vec3 img = gl_FrontFacing ? texture2D(uMap, uv).rgb : vec3(0.02, 0.035, 0.07);
-          img *= (0.42 + 0.48 * uActive + 0.14 * uHover);
-          vec3 col = img * inside + uAccent * exp(d * 16.0) * inside * 0.42 * lit
-                   + uAccent * border * (1.2 + 0.85 * lit) * pulse + uAccent * glow * (0.35 + 0.72 * lit) * pulse;
-          gl_FragColor = vec4(col, max(inside, max(border, glow * (0.5 + 0.5 * lit))) * uAppear);
+          img *= (0.68 + 0.32 * uActive + 0.08 * uHover);
+          vec3 col = img * inside
+                   + uAccent * border * (0.88 + 0.32 * lit) * pulse
+                   + uAccent * glow * (0.24 + 0.36 * lit) * pulse;
+          gl_FragColor = vec4(col, max(inside, max(border, glow * (0.45 + 0.45 * lit))) * uAppear);
         }`
     });
-    const mesh = new THREE.Mesh(qCardGeo, mat); mesh.userData.index = i;
+    const mesh = new THREE.Mesh(qCardGeo, mat); mesh.userData.index = i; mesh.renderOrder = 10;
     const a = i * Q_DA;
     const anc = mp.qAnchors[i];
     const cardPos = new THREE.Vector3(Q_RC * Math.sin(a), anc.y, Q_RC * Math.cos(a));
@@ -260,10 +292,12 @@ function init() {
     ring.position.copy(anc);
     const kIdx = Math.round(u.quests[i] * frames.seg);
     ring.lookAt(anc.clone().add(frames.tangents[kIdx]));
+    ring.renderOrder = 3;
     qGroup.add(ring);
 
     const tether = new THREE.Line(new THREE.BufferGeometry().setFromPoints([anc.clone(), cardPos]),
       new THREE.LineBasicMaterial({ color: new THREE.Color(q.accent).multiplyScalar(1.25), transparent: true, opacity: 0 }));
+    tether.renderOrder = 3;
     qGroup.add(tether);
 
     qCards.push({ q, mesh, pivot, mat, ring, tether, baseY: anc.y, a, hover: 0, active: 0, appear: 0 });
@@ -286,7 +320,7 @@ function init() {
   /* ---------- Постобработка ---------- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.72, 0.44, 0.78);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.56, 0.36, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const params = new URLSearchParams(location.search);
@@ -453,7 +487,7 @@ function init() {
     memCamDist = Math.max(7.2, (3.15 * 1.65 / 2) / (t * camera.aspect));
     finCamDist = Math.max(8.2, (isSmall() ? 4.8 : 5.6) / (t * camera.aspect));
     hypnoMat.uniforms.uAspect.value = W / H;
-    hypnoMat.uniforms.uCenter.value.set(isSmall() ? 0.50 : 0.555, isSmall() ? 0.65 : 0.56);
+    hypnoMat.uniforms.uCenter.value.set(isSmall() ? 0.50 : 0.60, isSmall() ? 0.68 : 0.52);
     const spx = H * px / 900;
     dustMat.uniforms.uPx.value = spx; mspMat.uniforms.uPx.value = spx; bdaySparks.setPx(spx);
     lastOx = 1e9;
@@ -590,9 +624,9 @@ function init() {
 
     /* ---- 4) ЕДИНАЯ ПЛАВНАЯ КАМЕРА (0 телепортов!) ---- */
     ptrSmooth.lerp(ptr.x < -5 ? new THREE.Vector2() : ptr, 0.06);
-    let ox = isSmall() ? 0 : -W * 0.055;
-    let oy = isSmall() ? H * 0.15 : H * 0.06;
-    let tint = '#ff3b9a', dustA = (1.0 - hypnoFade) * 0.55;
+    let ox = isSmall() ? 0 : -W * 0.10;
+    let oy = isSmall() ? H * 0.18 : H * 0.02;
+    let tint = '#ff3b9a', dustA = Math.max(0.32, (1.0 - hypnoFade) * 0.55);
 
     // Старт: Герой
     camPos.set(0, 0, 8.2);
@@ -671,9 +705,10 @@ function init() {
       qCards.forEach((c, i) => {
         c.pivot.position.y = c.baseY + (reduced ? 0 : Math.sin(time * 0.9 + i * 1.3) * 0.05);
         const act = Math.max(0, 1 - Math.abs(s - i) * 1.25);
+        const frontVis = 1.0 - smooth(1.22, 1.72, Math.abs(s - i));
         c.active += (act - c.active) * kf(9);
         c.hover += ((hovQ === i ? 1 : 0) - c.hover) * kf(10);
-        c.appear += (qVis - c.appear) * kf(7);
+        c.appear += (qVis * frontVis - c.appear) * kf(8);
         c.mesh.scale.setScalar((0.72 + 0.28 * easeOut(c.appear)) * (1 + 0.05 * c.hover + 0.06 * c.active));
         c.mesh.position.z = 0.25 * c.active;
         c.mat.uniforms.uTime.value = time; c.mat.uniforms.uHover.value = c.hover;
