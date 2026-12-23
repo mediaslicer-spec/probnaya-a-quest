@@ -1,0 +1,90 @@
+/* ==========================================================================
+   ОТДЕЛЬНЫЙ ВАРИАНТ /tunnel-variant/
+   Оригинальный нижний тоннель-мост со стеклянными перилами + актёр с фонариком
+   поверх анимированной неоновой воронки и всех 6 актов.
+   Основная версия / не изменена.
+   ========================================================================== */
+
+.cinema-stage {
+  background-color: #060a15;
+  background-image:
+    url(../images/tunnel-vortex-desktop.webp),
+    radial-gradient(circle at 60% 48%, rgba(0, 155, 210, .42) 0%, rgba(0, 72, 118, .28) 34%, #060a15 78%);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.hx-actor.tv-bridge {
+  left: 60%;
+  top: auto;
+  bottom: -2svh;
+  height: auto;
+  width: min(900px, 64vw, 96svh);
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  transform: translate(calc(-50% + var(--hx-px)), var(--hx-py)) scale(var(--hx-fade-scale));
+  transform-origin: 50% 45%;
+  z-index: 2;
+}
+.hx-actor.tv-bridge picture,
+.hx-actor.tv-bridge img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  display: block;
+  animation: none !important;
+  filter: contrast(1.04) saturate(1.04);
+}
+
+.tv-flashlight {
+  position: absolute;
+  left: 40.58%;
+  top: 23.43%;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0%, rgba(225, 250, 255, .66) 14%, rgba(80, 235, 255, .24) 34%, transparent 68%);
+  animation: hxFlash 3.6s ease-in-out infinite;
+}
+
+.hx-atmo {
+  background:
+    linear-gradient(90deg, rgba(6, 10, 21, .92) 0%, rgba(6, 10, 21, .58) 26%, rgba(6, 10, 21, 0) 44%),
+    linear-gradient(0deg, rgba(6, 10, 21, .78) 0%, rgba(6, 10, 21, 0) 14%);
+}
+
+@media (max-width: 960px) {
+  .cinema-stage {
+    background-image:
+      url(../images/tunnel-vortex-mobile.webp),
+      radial-gradient(circle at 50% 35%, rgba(0, 155, 210, .42) 0%, rgba(0, 72, 118, .28) 34%, #060a15 78%);
+  }
+  .hx-actor.tv-bridge {
+    left: 50%;
+    top: var(--header-height);
+    bottom: auto;
+    width: clamp(410px, 112vw, 540px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    transform: translate(calc(-50% + var(--hx-px)), var(--hx-py)) scale(var(--hx-fade-scale));
+  }
+  .HomeHero_inner__A2j33 {
+    padding-top: clamp(275px, 41svh, 355px) !important;
+    padding-bottom: 24px !important;
+  }
+  .HomeHero_shade__6W9qH {
+    background: linear-gradient(180deg, rgba(6, 10, 21, .22) 0%, rgba(6, 10, 21, 0) 20%, rgba(6, 10, 21, .15) 38%, rgba(6, 10, 21, .78) 56%, rgba(6, 10, 21, .92) 88%, rgba(6, 10, 21, 0) 100%) !important;
+  }
+  .hx-atmo {
+    background: linear-gradient(0deg, #060a15 0%, rgba(6, 10, 21, .75) 10%, rgba(6, 10, 21, 0) 24%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-flashlight { animation: none; }
+}
