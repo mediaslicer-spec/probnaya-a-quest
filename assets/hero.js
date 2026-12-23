@@ -4,8 +4,10 @@
   'use strict';
   var hero = document.querySelector('[data-testid="home-hero"]');
   if (!hero) return;
-  var layer = hero.querySelector('.hx-cards');
-  var actorWrap = hero.querySelector('.hx-actor');
+  var zone = document.getElementById('cinema-zone') || hero;
+  var stage = zone.querySelector('.cinema-stage') || hero;
+  var layer = zone.querySelector('.hx-cards');
+  var actorWrap = zone.querySelector('.hx-actor');
   var actorImg = actorWrap && actorWrap.querySelector('img');
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,7 +105,7 @@
     }
 
     function origin() {
-      var h = hero.getBoundingClientRect();
+      var h = stage.getBoundingClientRect();
       if (actorImg && actorImg.complete && actorImg.naturalWidth) {
         var a = actorImg.getBoundingClientRect();
         return {

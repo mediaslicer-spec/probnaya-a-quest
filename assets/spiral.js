@@ -20,6 +20,8 @@ if (zone && section && hero) init();
 function init() {
   const ROOT = document.body.getAttribute('data-root') || '';
   const canvas = zone.querySelector('.cinema-stage .qs-canvas');
+  const actorEl = zone.querySelector('.hx-actor');
+  const cardsEl = zone.querySelector('.hx-cards');
   const sticky = section.querySelector('.qs-sticky');
   const hitEl = section.querySelector('.qs-hit');
 
@@ -42,8 +44,8 @@ function init() {
   const RC = 3.35;          // радиус орбиты карточек
   const TUBE_R = 0.15;      // толщина трубы
   const CW = 2.6, CH = 1.625, CM = 0.42; // карточка 16:10 + поле под свечение
-  const S_START = -3.8, S_END = N - 1 + 1.6;
-  const S_INTRO = -2.4;
+  const S_START = -4.2, S_END = N - 1 + 1.6;
+  const S_INTRO = -3.4;
   const BG = new THREE.Color('#060a15');
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +82,7 @@ function init() {
       uSpin: { value: 0 },
       uTravel: { value: 0 },
       uFade: { value: 1 },
-      uEmergence: { value: 0 },
+      uBirth: { value: 0 },
       uBg: { value: BG }
     },
     vertexShader: `
@@ -95,7 +97,7 @@ function init() {
       uniform float uSpin;
       uniform float uTravel;
       uniform float uFade;
-      uniform float uEmergence;
+      uniform float uBirth;
       uniform vec3 uBg;
       varying vec2 vUv;
 
@@ -140,16 +142,14 @@ function init() {
         float vignette = 1.0 - smoothstep(0.38, 1.12, r) * 0.82;
         vec3 col = mix(blackBand, bandCol * midBoost, centerHole) * vignette;
 
-        // Объёмное бирюзовое контровое свечение за актёром
-        col += vec3(0.0, 0.24, 0.31) * exp(-r * 3.5) * 0.68;
+        // Объёмное бирюзовое контровое свечение за актёром (прямо в WebGL — без прямоугольной рамки)
+        col += vec3(0.0, 0.24, 0.31) * exp(-r * 3.5) * 0.62;
 
-        // Зажжение одной выходящей ленты вихря в момент прокрутки вниз
-        float armDelta = mod(ang + logR * (twist / arms) + uSpin + 0.8, 6.2831853) - 3.14159265;
-        float armGlow = exp(-pow(armDelta * 4.5, 2.0)) * smoothstep(0.03, 0.28, r) * (1.0 - smoothstep(0.55, 1.15, r));
-        col += vec3(0.24, 0.97, 1.0) * armGlow * uEmergence * 1.18;
-
-        // Лёгкое усиление самой воронки в глазу при выходе нити
-        col += vec3(0.14, 0.86, 1.0) * exp(-r * 8.0) * uEmergence * 0.72;
+        // В центре вращающегося гипноза закручивается и зарождается светящаяся нить
+        float coilWave = sin(ang * 2.0 + logR * 7.5 + uSpin * 5.5);
+        float coil = pow(max(0.0, coilWave), 6.0) * smoothstep(0.015, 0.06, r) * (1.0 - smoothstep(0.14, 0.34, r));
+        float coreGlow = exp(-r * 10.5);
+        col += vec3(0.32, 0.98, 1.0) * (coil * 1.35 + coreGlow * 0.95) * uBirth;
 
         col = max(uBg * 0.6, col);
         gl_FragColor = vec4(mix(uBg, col, uFade), 1.0);
@@ -160,19 +160,16 @@ function init() {
   hypnoQuad.renderOrder = -100;
   scene.add(hypnoQuad);
 
-  /* ---------- центр-линия: плавно вытекает из вихря гипноза в 3D-спираль ---------- */
+  /* ---------- центр-линия: закручивается в глазу гипноза и уходит в 3D-спираль ---------- */
   function centerAt(s) {
-    const a = s * DA;
-    const tOut = smooth(S_START, -0.5, s);
-    const arc = Math.sin(Math.PI * smooth(-3.4, -0.35, s));
-    const r = 0.14 + (RT - 0.14) * tOut + 0.52 * arc;
-    let y;
     if (s >= 0) {
-      y = -s * DH;
-    } else {
-      const u = -s;
-      y = DH * (u - 0.52 * u * smooth(0.15, 3.8, u));
+      const a = s * DA;
+      return new THREE.Vector3(RT * Math.sin(a), -s * DH, RT * Math.cos(a));
     }
+    const u = -s;
+    const a = s * DA - 0.95 * u * smooth(0.5, 4.2, u);
+    const r = RT * (0.04 + 0.96 * smooth(S_START, -0.45, s));
+    const y = DH * (u - 0.62 * u * smooth(0.2, 4.2, u));
     return new THREE.Vector3(r * Math.sin(a), y, r * Math.cos(a));
   }
 
@@ -282,7 +279,7 @@ function init() {
   });
   const tubeGeo = buildTube((u) => {
     const s = S_START + u * LEN;
-    return TUBE_R * (0.22 + 0.78 * smooth(-3.6, -0.45, s));
+    return TUBE_R * (0.06 + 0.94 * smooth(S_START, -0.5, s));
   }, null, RAD);
   world.add(new THREE.Mesh(tubeGeo, tubeMat));
 
@@ -530,11 +527,11 @@ function init() {
     if (spiralRect.top > 0) {
       return {
         s: THREE.MathUtils.lerp(S_INTRO, 0, easeInOut(h)),
-        reveal: h < 0.015 ? S_START - 0.05 : THREE.MathUtils.lerp(S_START, 0.55, smooth(0.015, 1.0, h)),
-        spin: h * 1.45,
-        travel: h * 1.35,
-        fade: 1.0 - smooth(0.24, 0.94, h),
-        emergence: smooth(0.02, 0.28, h) * (1.0 - smooth(0.68, 0.98, h)),
+        reveal: h < 0.18 ? S_START - 0.05 : THREE.MathUtils.lerp(S_START, 0.55, smooth(0.18, 1.0, h)),
+        spin: h * 1.9,
+        travel: h * 1.6,
+        fade: 1.0 - smooth(0.56, 0.96, h),
+        birth: smooth(0.16, 0.42, h) * (1.0 - smooth(0.68, 0.96, h)),
         h
       };
     }
@@ -543,10 +540,10 @@ function init() {
     return {
       s,
       reveal: Math.max(0.55, s + 1.9),
-      spin: 1.45,
-      travel: 1.35,
+      spin: 1.9,
+      travel: 1.6,
       fade: 0,
-      emergence: 0,
+      birth: 0,
       h: 1
     };
   }
@@ -618,11 +615,14 @@ function init() {
   /* ---------- размер и смещение камеры ---------- */
   let W = 0, H = 0, camDist = 7.6;
   let lastOx = 1e9, lastOy = 1e9;
-  function applyViewOffset(hBlend) {
-    // desktop: 55.5% (-0.055) на герое → 60% (-0.10) в спирали
-    // mobile:  центр по X, вверх (-0.15) на герое → выше над панелью (+0.09) в спирали
-    const ox = isSmall() ? 0 : -W * THREE.MathUtils.lerp(0.055, 0.10, hBlend);
-    const oy = isSmall() ? H * THREE.MathUtils.lerp(-0.15, 0.09, hBlend) : 0;
+  function applyViewOffset(hRaw) {
+    // Во время зарождения нити (h=0..0.55) держим 3D-центр строго в центре гипноза uCenter.
+    // Положительный oy сдвигает центр проекции ВВЕРХ на экране.
+    const t = smooth(0.55, 1.0, THREE.MathUtils.clamp(hRaw, 0, 1));
+    const ox = isSmall() ? 0 : -W * THREE.MathUtils.lerp(0.055, 0.10, t);
+    const oy = isSmall()
+      ? H * THREE.MathUtils.lerp(0.15, 0.09, t)
+      : H * THREE.MathUtils.lerp(0.06, 0.0, t);
     if (Math.abs(ox - lastOx) > 0.25 || Math.abs(oy - lastOy) > 0.25) {
       lastOx = ox; lastOy = oy;
       camera.setViewOffset(W, H, ox, oy, W, H);
@@ -651,7 +651,7 @@ function init() {
   }
 
   /* ---------- цикл ---------- */
-  const state = { s: S_INTRO, reveal: S_START - 0.05, spin: 0, travel: 0, fade: 1, emergence: 0, h: 0 };
+  const state = { s: S_INTRO, reveal: S_START - 0.05, spin: 0, travel: 0, fade: 1, birth: 0, h: 0 };
   addEventListener('resize', resize);
   resize();
 
@@ -686,7 +686,7 @@ function init() {
     if (isDebug) {
       state.s = target.s; state.reveal = target.reveal;
       state.spin = target.spin; state.travel = target.travel;
-      state.fade = target.fade; state.emergence = target.emergence;
+      state.fade = target.fade; state.birth = target.birth;
       state.h = target.h;
     } else {
       const ks = kf(drag ? 14 : 6.0);
@@ -696,24 +696,37 @@ function init() {
       state.spin += (target.spin - state.spin) * kh;
       state.travel += (target.travel - state.travel) * kh;
       state.fade += (target.fade - state.fade) * kh;
-      state.emergence += (target.emergence - state.emergence) * kh;
+      state.birth += (target.birth - state.birth) * kh;
       state.h += (target.h - state.h) * kh;
+    }
+
+    // плавное исчезновение актёра и карт на месте при прокрутке вниз
+    if (actorEl) {
+      const actorOp = 1.0 - smooth(0.02, 0.36, state.h);
+      const actorScale = 1.0 - 0.06 * smooth(0.02, 0.38, state.h);
+      actorEl.style.opacity = actorOp.toFixed(3);
+      actorEl.style.visibility = actorOp > 0.005 ? 'visible' : 'hidden';
+      actorEl.style.setProperty('--hx-fade-scale', actorScale.toFixed(4));
+    }
+    if (cardsEl) {
+      const cardsOp = 1.0 - smooth(0.04, 0.40, state.h);
+      cardsEl.style.opacity = cardsOp.toFixed(3);
+      cardsEl.style.visibility = cardsOp > 0.005 ? 'visible' : 'hidden';
     }
 
     // фон-гипноз (зависит ТОЛЬКО от scroll-state, НЕ от time!)
     hypnoMat.uniforms.uSpin.value = state.spin;
     hypnoMat.uniforms.uTravel.value = state.travel;
     hypnoMat.uniforms.uFade.value = state.fade;
-    hypnoMat.uniforms.uEmergence.value = state.emergence;
-    // Для отладки/проверки: убедиться, что в покое гипноз неподвижен
-    if (params.has('debug')) window.__hypnoState = { spin: state.spin, travel: state.travel, fade: state.fade, h: state.h };
+    hypnoMat.uniforms.uBirth.value = state.birth;
+    if (params.has('debug')) window.__hypnoState = { spin: state.spin, travel: state.travel, fade: state.fade, birth: state.birth, h: state.h };
 
-    applyViewOffset(easeInOut(THREE.MathUtils.clamp(state.h, 0, 1)));
+    applyViewOffset(state.h);
 
     const s = state.s;
     world.rotation.y = -s * DA + (reduced ? 0 : Math.sin(time * 0.35) * 0.025 * smooth(-0.6, 0, s));
     ptrSmooth.lerp(ptr.x < -5 ? new THREE.Vector2() : ptr, 0.05);
-    const camY = -s * DH + 0.2;
+    const camY = centerAt(s).y + 0.2 * smooth(-0.6, 0, s);
     const par = smooth(-1.2, 0, s);
     camera.position.set(ptrSmooth.x * 0.35 * par, camY + ptrSmooth.y * 0.2 * par + 0.25, RC + camDist);
     camera.lookAt(0, camY - 0.05, 0);
