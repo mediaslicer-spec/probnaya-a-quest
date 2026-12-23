@@ -195,3 +195,73 @@
     if (date) { var d = new Date(); date.min = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   });
 })();
+
+/* ---------- Неоновые фоновые искры на внутренних страницах ---------- */
+(function () {
+  'use strict';
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var route = document.body.getAttribute('data-route') || '/';
+  var colors = null;
+  if (route === '/birthdays') colors = ['#FF3B9A', '#ff7cc0', '#ffd0ea'];
+  else if (route.indexOf('/quests/') === 0) {
+    var accEl = document.querySelector('[style*="--world-accent"]');
+    var acc = accEl ? getComputedStyle(accEl).getPropertyValue('--world-accent').trim() : '#00F0FF';
+    colors = [acc || '#00F0FF', '#ffffff'];
+  } else if (route === '/booking') colors = ['#00F0FF', '#FF3B9A', '#FFB82E', '#1EE698'];
+  else if (route === '/quests') colors = ['#00F0FF', '#7cf8ff'];
+  if (!colors) return;
+
+  var cv = document.createElement('canvas');
+  cv.className = 'subpage-sparks';
+  cv.setAttribute('aria-hidden', 'true');
+  document.body.insertBefore(cv, document.body.firstChild);
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, px = Math.min(window.devicePixelRatio || 1, 1.5);
+  var resize = function () {
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * px; cv.height = H * px;
+    ctx.setTransform(px, 0, 0, px, 0, 0);
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  var N = W < 720 ? 28 : 48;
+  var pts = [];
+  for (var i = 0; i < N; i++) {
+    pts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: 1.4 + Math.random() * 2.8,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: -0.18 - Math.random() * 0.32,
+      ph: Math.random() * Math.PI * 2,
+      c: colors[i % colors.length]
+    });
+  }
+  var running = true;
+  document.addEventListener('visibilitychange', function () {
+    running = !document.hidden;
+    if (running) requestAnimationFrame(tick);
+  });
+  function tick(t) {
+    if (!running) return;
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      p.x += p.vx + Math.sin(t * 0.0005 + p.ph) * 0.14;
+      p.y += p.vy;
+      if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
+      if (p.x < -12) p.x = W + 12;
+      if (p.x > W + 12) p.x = -12;
+      var a = 0.28 + 0.5 * (0.5 + 0.5 * Math.sin(t * 0.0018 + p.ph));
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4.5);
+      g.addColorStop(0, p.c);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = a * 0.55;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();

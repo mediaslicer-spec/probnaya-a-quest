@@ -339,3 +339,372 @@
   .hx-actor img, .HomeHero_palmTopLeft__2rFp5 img, .HomeHero_palmTopRight__IAenA img,
   .HomeHero_palmBottomLeft__CLf_d img, .HomeHero_palmBottomRight__ZnqKg img, .hx-palm-back img { animation: none; }
 }
+
+/* ==========================================================================
+   ЭТАП 2. АКТ 2 (ПРАЗДНИК — МАЛИНОВАЯ КАРТОЧКА), АКТЫ 4–5 (ВОСПОМИНАНИЯ),
+   АКТ 6 (4-ЦВЕТНЫЙ ФИНАЛ), МОДАЛЬНОЕ ОКНО И НЕОНОВОЕ ОФОРМЛЕНИЕ ВНУТРЕННИХ СТРАНИЦ
+   ========================================================================== */
+.act-sec { position: relative; z-index: 2; background: transparent !important; }
+.act-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; outline: none; }
+
+/* ---- Акт 2: Карточка «Праздник, который запомнят» (малина) ---- */
+.act-bday { height: 260svh; }
+.bday-card-wrap {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  padding: calc(var(--header-height) + 12px) 18px 24px;
+  pointer-events: none;
+}
+.bday-card {
+  --bday: #FF3B9A;
+  position: relative;
+  width: min(880px, 100%);
+  border-radius: 26px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #0b0816;
+  border: 1.5px solid rgba(255, 59, 154, .88);
+  box-shadow:
+    inset 0 0 36px rgba(255, 59, 154, .22),
+    0 0 42px rgba(255, 59, 154, .44),
+    0 0 110px rgba(255, 59, 154, .18),
+    0 28px 60px rgba(0, 0, 0, .55);
+  opacity: 0;
+  transform: scale(.08);
+  will-change: transform, opacity;
+  transition: box-shadow .35s, border-color .35s;
+}
+.bday-card.is-lit:hover {
+  border-color: #ff7cc0;
+  box-shadow:
+    inset 0 0 44px rgba(255, 59, 154, .32),
+    0 0 56px rgba(255, 59, 154, .62),
+    0 0 130px rgba(255, 59, 154, .28),
+    0 32px 68px rgba(0, 0, 0, .6);
+}
+.bday-card-media { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.bday-half { position: relative; overflow: hidden; }
+.bday-half img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.08) brightness(.72); }
+.bday-scrim {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 80% at 50% 45%, rgba(255, 59, 154, .16), transparent 68%),
+    linear-gradient(180deg, rgba(10, 6, 18, .66) 0%, rgba(10, 6, 18, .80) 58%, rgba(10, 6, 18, .94) 100%);
+}
+.bday-card-body {
+  position: relative; z-index: 1;
+  padding: clamp(28px, 4.5vw, 52px);
+  display: grid; gap: 14px; text-align: center; justify-items: center;
+}
+.bday-eyebrow {
+  margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+  color: #ff8bc5; text-shadow: 0 0 16px rgba(255, 59, 154, .6);
+}
+.bday-card-body h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(1.75rem, 4vw, 3.1rem); line-height: 1.04; color: #fff;
+  text-shadow: 0 0 28px rgba(255, 59, 154, .42);
+}
+.bday-price { margin: 2px 0 0; font-family: var(--font-display); font-size: clamp(1.1rem, 1.8vw, 1.4rem); color: #ffd9ec; }
+.bday-price strong { color: #ff5cab; font-weight: 900; text-shadow: 0 0 18px rgba(255, 59, 154, .65); }
+.bday-copy { margin: 0; max-width: 52ch; font-size: clamp(14px, 1.15vw, 16px); line-height: 1.55; color: #e8deed; }
+.bday-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding-top: 6px; }
+.bday-cta {
+  background: linear-gradient(135deg, #ff5cb0, #d91d78) !important;
+  color: #fff !important;
+  border-color: rgba(255, 168, 214, .8) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.45), 0 10px 30px rgba(255, 59, 154, .48) !important;
+}
+.bday-cta:hover { filter: brightness(1.08); }
+.bday-book { border-color: rgba(255, 124, 192, .55) !important; background: rgba(20, 8, 24, .72) !important; }
+.bday-foot {
+  margin-top: 8px; padding-top: 14px; width: 100%;
+  border-top: 1px solid rgba(255, 59, 154, .28);
+  display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: center; align-items: center;
+  font-size: 13px; color: #d8bed0;
+}
+.bday-reviews { color: #ff8bc5; font-weight: 700; text-decoration: none; }
+.bday-reviews:hover { text-decoration: underline; }
+
+/* ---- Акты 4 и 5: Горизонтальные нити воспоминаний (жёлтая → / зелёная ←) ---- */
+.act-mem { height: calc(100svh + 3 * 68svh); }
+.mem-hit { position: absolute; inset: 0; z-index: 0; pointer-events: auto; touch-action: pan-y; cursor: grab; }
+.mem-ui {
+  position: absolute; inset: 0; z-index: 1;
+  width: min(1320px, 100% - clamp(32px, 6vw, 96px));
+  margin-inline: auto; pointer-events: none;
+}
+.mem-ui button, .mem-ui a { pointer-events: auto; }
+.mem-head {
+  position: absolute; top: calc(var(--header-height) + 24px); left: 0; max-width: 720px;
+  opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s;
+}
+.mem-live .mem-head { opacity: 1; transform: none; }
+.mem-kicker {
+  margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--mem-accent); text-shadow: 0 0 14px color-mix(in srgb, var(--mem-accent) 55%, transparent);
+}
+.mem-head h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(1.6rem, 3vw, 2.7rem); line-height: 1.04; color: var(--text-primary);
+}
+.mem-head h2 span { color: var(--mem-accent); text-shadow: 0 0 26px color-mix(in srgb, var(--mem-accent) 55%, transparent); }
+
+.mem-caption {
+  position: absolute; left: 0; bottom: clamp(24px, 6vh, 64px);
+  max-width: 390px; padding: 18px 22px 20px; border-radius: 20px;
+  background: radial-gradient(circle at 20% 0%, rgba(16, 22, 38, .88), rgba(6, 10, 21, .9) 85%);
+  border: 1.5px solid color-mix(in srgb, var(--mem-accent) 72%, transparent);
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--mem-accent) 18%, transparent), 0 0 28px color-mix(in srgb, var(--mem-accent) 26%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s;
+}
+.mem-live .mem-caption { opacity: 1; transform: none; }
+.mem-num { margin: 0 0 6px; font-family: var(--font-display); font-size: 13px; color: var(--text-secondary); }
+.mem-num strong { margin-right: 6px; font-size: 22px; font-weight: 900; color: var(--mem-accent); }
+.mem-tag { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mem-accent); }
+.mem-title { margin: 0 0 14px; font-family: var(--font-display); font-weight: 900; font-size: clamp(1.15rem, 1.8vw, 1.55rem); line-height: 1.15; color: #fff; }
+.mem-open {
+  min-height: 40px; padding: 9px 18px; font-size: 12.5px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mem-accent) 92%, #fff), var(--mem-accent)) !important;
+  color: #061018 !important; border-color: color-mix(in srgb, var(--mem-accent) 80%, #fff) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--mem-accent) 36%, transparent) !important;
+}
+.mem-swap .mem-num, .mem-swap .mem-tag, .mem-swap .mem-title { animation: qsIn .45s cubic-bezier(.2,.7,.2,1) both; }
+
+.mem-nav {
+  position: absolute; right: 0; bottom: clamp(28px, 6.5vh, 68px);
+  display: flex; align-items: center; gap: 14px;
+  opacity: 0; transition: opacity .5s;
+}
+.mem-live .mem-nav { opacity: 1; }
+.mem-prev, .mem-next {
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  border-radius: 50%; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--mem-accent) 70%, transparent);
+  background: rgba(6, 10, 21, .76); color: var(--mem-accent);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--mem-accent) 18%, transparent), 0 0 18px color-mix(in srgb, var(--mem-accent) 26%, transparent);
+  transition: transform .2s, box-shadow .2s;
+}
+.mem-prev:hover, .mem-next:hover { transform: scale(1.08); box-shadow: 0 0 26px color-mix(in srgb, var(--mem-accent) 48%, transparent); }
+.mem-dots { display: flex; gap: 10px; }
+.mem-dot {
+  width: 10px; height: 10px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--mem-accent); background: transparent;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mem-accent) 60%, transparent);
+  transition: transform .25s, background .25s;
+}
+.mem-dot.is-active { background: var(--mem-accent); transform: scale(1.38); }
+
+/* ---- Акт 6: Финальная фраза в 4-цветной петле ---- */
+.act-finale { height: 185svh; }
+.act-finale .act-sticky { display: grid; place-items: center; padding: 24px; }
+.fin-ui {
+  text-align: center; max-width: 960px; display: grid; gap: 18px; justify-items: center;
+  padding: clamp(20px, 3vw, 36px) clamp(16px, 3vw, 40px);
+  opacity: 0; will-change: transform, opacity;
+}
+.fin-kicker {
+  margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase;
+  color: #d6e6ff; text-shadow: 0 0 18px rgba(0, 240, 255, .4);
+}
+.fin-link { text-decoration: none; }
+.fin-ui h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(2rem, 4.8vw, 4.3rem); line-height: 1.03; letter-spacing: -.015em;
+  color: #fff; text-shadow: 0 4px 28px rgba(6, 10, 21, .92), 0 0 48px rgba(6, 10, 21, .82);
+}
+.fin-ui h2 span {
+  display: block;
+  background: linear-gradient(90deg, #00F0FF 0%, #FF3B9A 34%, #FFB82E 68%, #1EE698 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(6, 10, 21, .95)) drop-shadow(0 0 22px rgba(6, 10, 21, .85));
+}
+.fin-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding-top: 8px; }
+.fin-cta {
+  background: linear-gradient(120deg, #00F0FF 0%, #FF3B9A 52%, #FFB82E 100%) !important;
+  color: #060a15 !important; border-color: rgba(255,255,255,.65) !important;
+  box-shadow: 0 10px 32px rgba(0, 240, 255, .28), 0 0 28px rgba(255, 59, 154, .28) !important;
+}
+
+/* ---- Модальное окно воспоминаний (Gold / Emerald тема) ---- */
+.mem-modal {
+  --mem-accent: #FFB82E;
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center; padding: 20px;
+}
+.mem-modal[hidden] { display: none; }
+.mem-modal-backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--mem-accent) 16%, transparent), rgba(3, 6, 14, .9) 70%);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.mem-modal-dialog {
+  position: relative; z-index: 1;
+  width: min(880px, 100%); max-height: calc(100svh - 40px); overflow-y: auto;
+  border-radius: 26px; background: #090e1c;
+  border: 1.5px solid color-mix(in srgb, var(--mem-accent) 82%, transparent);
+  box-shadow: inset 0 0 36px color-mix(in srgb, var(--mem-accent) 18%, transparent),
+              0 0 46px color-mix(in srgb, var(--mem-accent) 40%, transparent),
+              0 30px 70px rgba(0, 0, 0, .7);
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.mem-modal-close {
+  position: absolute; top: 14px; right: 14px; z-index: 3;
+  width: 40px; height: 40px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--mem-accent) 70%, transparent);
+  background: rgba(6, 10, 21, .84); color: #fff; font-size: 24px; line-height: 1;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--mem-accent) 30%, transparent);
+}
+.mem-modal-media { position: relative; min-height: 260px; overflow: hidden; }
+.mem-modal-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mem-modal-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 44px color-mix(in srgb, var(--mem-accent) 36%, transparent);
+}
+.mem-modal-body { padding: 30px 28px 26px; display: grid; align-content: center; gap: 14px; }
+.mem-modal-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mem-accent); }
+.mem-modal-num { font-family: var(--font-display); font-size: 14px; font-weight: 900; }
+.mem-modal-title { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(1.3rem, 2.2vw, 1.85rem); line-height: 1.12; color: #fff; }
+.mem-modal-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: #dce6f5; }
+.mem-modal-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 8px; }
+.mem-modal-cta {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mem-accent) 92%, #fff), var(--mem-accent)) !important;
+  color: #061018 !important; border-color: color-mix(in srgb, var(--mem-accent) 80%, #fff) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--mem-accent) 36%, transparent) !important;
+  padding: 10px 20px !important; font-size: 13px !important; min-height: 42px !important;
+}
+.mem-modal-step { display: flex; gap: 8px; }
+.mem-modal-prev, .mem-modal-next {
+  width: 40px; height: 40px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--mem-accent) 65%, transparent);
+  background: rgba(6, 10, 21, .8); color: var(--mem-accent); font-size: 18px;
+}
+
+/* ==========================================================================
+   ВНУТРЕННИЕ СТРАНИЦЫ В ЕДИНОМ НЕОНОВОМ СТИЛЕ СВОЕЙ КАРТОЧКИ
+   ========================================================================== */
+.subpage-sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+body[data-route="/birthdays"] main,
+body[data-route^="/quests/"] main,
+body[data-route="/quests"] main,
+body[data-route="/booking"] main { position: relative; z-index: 2; }
+
+/* /birthdays/ — малиновое неоновое свечение */
+body[data-route="/birthdays"] {
+  --page-accent: #FF3B9A;
+  background:
+    radial-gradient(960px 620px at 82% -80px, rgba(255, 59, 154, .22), transparent 70%),
+    radial-gradient(820px 520px at 12% 38%, rgba(255, 59, 154, .14), transparent 72%),
+    radial-gradient(700px 480px at 88% 85%, rgba(217, 29, 120, .12), transparent 72%),
+    #080612 !important;
+}
+body[data-route="/birthdays"] .page-intro-bar {
+  background: linear-gradient(90deg, #FF3B9A, #ff9fd0) !important;
+  box-shadow: 0 0 18px rgba(255, 59, 154, .65);
+}
+body[data-route="/birthdays"] .eyebrow { color: #ff77ba !important; text-shadow: 0 0 16px rgba(255, 59, 154, .45); }
+body[data-route="/birthdays"] .package {
+  border: 1.5px solid rgba(255, 59, 154, .36) !important;
+  background: linear-gradient(180deg, rgba(255, 59, 154, .08), rgba(14, 10, 26, .92) 45%) !important;
+  box-shadow: inset 0 0 24px rgba(255, 59, 154, .08), 0 0 26px rgba(255, 59, 154, .14) !important;
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+body[data-route="/birthdays"] .package:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 59, 154, .82) !important;
+  box-shadow: inset 0 0 28px rgba(255, 59, 154, .16), 0 0 38px rgba(255, 59, 154, .32) !important;
+}
+body[data-route="/birthdays"] .package-featured {
+  border-color: #FF3B9A !important;
+  background: linear-gradient(180deg, rgba(255, 59, 154, .2), rgba(16, 10, 28, .94) 48%) !important;
+  box-shadow: inset 0 0 32px rgba(255, 59, 154, .22), 0 0 42px rgba(255, 59, 154, .38) !important;
+}
+body[data-route="/birthdays"] .package-kicker { color: #ff9fd0 !important; }
+body[data-route="/birthdays"] .package-price { color: #ff69b4 !important; border-bottom-color: rgba(255, 59, 154, .28) !important; text-shadow: 0 0 18px rgba(255, 59, 154, .4); }
+body[data-route="/birthdays"] .package-bullet { background: #FF3B9A !important; box-shadow: 0 0 10px rgba(255, 59, 154, .8); }
+body[data-route="/birthdays"] .package .button:not(.button-outline),
+body[data-route="/birthdays"] .package-featured .button {
+  background: linear-gradient(135deg, #ff5cb0, #d91d78) !important;
+  color: #fff !important; border-color: rgba(255, 168, 214, .8) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.4), 0 10px 28px rgba(255, 59, 154, .42) !important;
+}
+body[data-route="/birthdays"] .package .button-outline {
+  border-color: rgba(255, 59, 154, .5) !important;
+  background: rgba(20, 10, 28, .72) !important;
+}
+body[data-route="/birthdays"] .standalone-banner,
+body[data-route="/birthdays"] .media-placeholder {
+  border: 1.5px solid rgba(255, 59, 154, .42) !important;
+  background: radial-gradient(circle at 20% 50%, rgba(255, 59, 154, .14), rgba(12, 9, 22, .9) 70%) !important;
+  box-shadow: 0 0 30px rgba(255, 59, 154, .16);
+}
+
+/* /quests/<slug>/ — неоновый стиль цвета каждого отдельного квеста */
+body[data-route^="/quests/"] [style*="--world-accent"] {
+  position: relative;
+}
+body[data-route^="/quests/"] [style*="--world-accent"]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 560px at 80% 0%, color-mix(in srgb, var(--world-accent) 20%, transparent), transparent 68%),
+    radial-gradient(720px 460px at 10% 58%, color-mix(in srgb, var(--world-accent) 11%, transparent), transparent 72%);
+}
+body[data-route^="/quests/"] .detail-grid .media {
+  border-radius: 22px !important;
+  border: 1.5px solid color-mix(in srgb, var(--world-accent) 82%, transparent) !important;
+  box-shadow: 0 0 38px color-mix(in srgb, var(--world-accent) 36%, transparent), 0 24px 50px rgba(0, 0, 0, .55) !important;
+}
+body[data-route^="/quests/"] .participation {
+  border: 1.5px solid color-mix(in srgb, var(--world-accent) 62%, transparent) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--world-accent) 10%, transparent), rgba(10, 14, 28, .92) 48%) !important;
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--world-accent) 14%, transparent), 0 0 34px color-mix(in srgb, var(--world-accent) 22%, transparent) !important;
+}
+body[data-route^="/quests/"] .feature-dash {
+  background: var(--world-accent) !important;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--world-accent) 75%, transparent);
+}
+body[data-route^="/quests/"] .aside-price { color: var(--world-accent) !important; text-shadow: 0 0 16px color-mix(in srgb, var(--world-accent) 45%, transparent); }
+body[data-route^="/quests/"] .detail-body .eyebrow,
+body[data-route^="/quests/"] .participation .eyebrow,
+body[data-route^="/quests/"] .section-heading .eyebrow { color: var(--world-accent) !important; }
+body[data-route^="/quests/"] .button:not(.button-outline) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--world-accent) 92%, #fff), var(--world-accent)) !important;
+  color: #060b14 !important;
+  border-color: color-mix(in srgb, var(--world-accent) 80%, #fff) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.55), 0 10px 28px color-mix(in srgb, var(--world-accent) 40%, transparent) !important;
+}
+body[data-route^="/quests/"] .media-placeholder {
+  border: 1px solid color-mix(in srgb, var(--world-accent) 36%, transparent) !important;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--world-accent) 16%, transparent), #0b1122 70%) !important;
+}
+
+/* /booking/ — 4-цветный призматический стиль */
+body[data-route="/booking"] {
+  background:
+    radial-gradient(800px 500px at 15% 0%, rgba(0, 240, 255, .14), transparent 70%),
+    radial-gradient(800px 500px at 85% 20%, rgba(255, 59, 154, .12), transparent 70%),
+    radial-gradient(760px 460px at 50% 90%, rgba(30, 230, 152, .1), transparent 70%),
+    #060a15 !important;
+}
+body[data-route="/booking"] .page-intro-bar {
+  background: linear-gradient(90deg, #00F0FF, #FF3B9A, #FFB82E, #1EE698) !important;
+  width: 110px !important;
+}
+
+/* ---- Адаптив 720px для новых актов и модального окна ---- */
+@media (max-width: 720px) {
+  .bday-card-body { padding: 24px 18px; }
+  .bday-actions .button { width: 100%; }
+  .mem-head { top: calc(68px + 14px); }
+  .mem-head h2 { font-size: 1.4rem; }
+  .mem-caption { left: 0; right: 0; max-width: none; bottom: 68px; padding: 14px 16px 16px; }
+  .mem-title { font-size: 1.1rem; margin-bottom: 10px; }
+  .mem-open { width: 100%; }
+  .mem-nav { left: 0; right: 0; justify-content: center; bottom: 14px; }
+  .mem-prev, .mem-next { width: 40px; height: 40px; }
+  .mem-modal-dialog { grid-template-columns: 1fr; }
+  .mem-modal-media { min-height: 200px; max-height: 36svh; }
+  .mem-modal-body { padding: 20px 18px 22px; }
+  .fin-actions .button { width: 100%; }
+}
