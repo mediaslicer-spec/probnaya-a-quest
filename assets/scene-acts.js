@@ -295,8 +295,8 @@ export function makeMasterTubeMat(mp, bg) {
       uUBraid0: { value: u.braidStart },
       uUBraid1: { value: u.braidFull },
       uBg: { value: bg },
-      uFogNear: { value: 13.0 },
-      uFogFar: { value: 30.0 }
+      uFogNear: { value: 20.0 },
+      uFogFar: { value: 44.0 }
     },
     vertexShader: `
       varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
@@ -341,7 +341,7 @@ export function makeMasterTubeMat(mp, bg) {
         float k = vUv.x * uStripes + vUv.y * 2.0 - uTime * 0.52;
         float f = fract(k);
         float band = smoothstep(0.10, 0.16, f) * (1.0 - smoothstep(0.42, 0.48, f));
-        vec3 deep = vec3(0.004, 0.008, 0.02);
+        vec3 deep = vec3(0.0015, 0.003, 0.008);
         vec3 base = mix(deep, hue * (0.38 + 0.62 * ndv), band);
 
         float edge = exp(-pow((f - 0.13) * 44.0, 2.0)) + exp(-pow((f - 0.45) * 44.0, 2.0));
@@ -380,7 +380,7 @@ export function makeMasterWireMat(mp, bg) {
       uUQuest0: { value: u.quests[0] }, uUQuestEnd: { value: u.quests[u.quests.length - 1] },
       uUGold0: { value: u.golds[0] }, uUGoldEnd: { value: u.golds[3] },
       uUTurn: { value: u.turn }, uUBraid0: { value: u.braidStart }, uUBraid1: { value: u.braidFull },
-      uBg: { value: bg }, uFogNear: { value: 13.0 }, uFogFar: { value: 30.0 }
+      uBg: { value: bg }, uFogNear: { value: 20.0 }, uFogFar: { value: 44.0 }
     },
     vertexShader: `varying vec2 vUv; varying float vDepth;
       void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
@@ -422,7 +422,7 @@ export function buildFinaleBraid(mp, bg) {
       uniforms: {
         uTime: { value: 0 }, uReveal: { value: 0 }, uBraidStart: { value: u.braidStart },
         uColor: { value: new THREE.Color(hex) },
-        uBg: { value: bg }, uFogNear: { value: 14.0 }, uFogFar: { value: 34.0 }
+        uBg: { value: bg }, uFogNear: { value: 20.0 }, uFogFar: { value: 44.0 }
       },
       vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
         void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0);

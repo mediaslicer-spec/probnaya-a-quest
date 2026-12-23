@@ -14,7 +14,7 @@
   font-family: "Tektur";
   font-style: normal;
   font-weight: 400 900;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/tektur-cyrillic.woff2) format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -22,7 +22,7 @@
   font-family: "Tektur";
   font-style: normal;
   font-weight: 400 900;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/tektur-latin.woff2) format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -30,7 +30,7 @@
   font-family: "Exo 2";
   font-style: normal;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/exo2-cyrillic.woff2) format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -38,7 +38,7 @@
   font-family: "Exo 2";
   font-style: normal;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/exo2-latin.woff2) format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -46,7 +46,7 @@
   font-family: "Exo 2";
   font-style: italic;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/exo2-italic-cyrillic.woff2) format("woff2");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -54,7 +54,7 @@
   font-family: "Exo 2";
   font-style: italic;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: block;
   src: url(fonts/exo2-italic-latin.woff2) format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -327,6 +327,12 @@ h1, h1 span, h2, h2 span, h3, h3 span, .brand-name,
     top: calc(var(--header-height) + 4px);
     bottom: auto;
     height: clamp(400px, 54svh, 500px);
+  }
+  .hx-actor img {
+    filter: brightness(.94) contrast(1.09) saturate(1.04) drop-shadow(0 0 10px rgba(0, 225, 255, .28));
+  }
+  .hx-atmo {
+    background: linear-gradient(0deg, #060a15 0%, rgba(6, 10, 21, .90) 14%, rgba(6, 10, 21, .35) 26%, rgba(6, 10, 21, 0) 40%);
   }
   .HomeHero_inner__A2j33 { padding-top: clamp(235px, 34svh, 305px) !important; padding-bottom: 24px !important; }
   .HomeHero_copy__4GTyO { gap: 12px !important; }

@@ -111,9 +111,9 @@ function init() {
         float rings = 0.84 + 0.16 * smoothstep(-0.3, 0.6, sin(depth * 3.8 - uTravel * 5.2));
         float spec = pow(max(0.0, sin((f - 0.25) * 10.0)), 6.0) * band;
 
-        vec3 baseDark = vec3(0.005, 0.010, 0.024);
-        vec3 cobalt = vec3(0.0, 0.24, 0.42);
-        vec3 cyanBand = vec3(0.0, 0.62, 0.86);
+        vec3 baseDark = vec3(0.0012, 0.0024, 0.0065);
+        vec3 cobalt = vec3(0.0, 0.18, 0.36);
+        vec3 cyanBand = vec3(0.0, 0.66, 0.94);
         vec3 pinCyan = vec3(0.32, 0.96, 1.0);
 
         float gradR = smoothstep(0.05, 0.55, r);
@@ -137,7 +137,7 @@ function init() {
 
         // контролируемая яркость в покое — без засвеченного тумана под заголовком
         col = min(col, vec3(0.88 + 0.35 * uBirth));
-        gl_FragColor = vec4(mix(uBg, max(uBg * 0.72, col), uFade), 1.0);
+        gl_FragColor = vec4(mix(uBg, max(uBg, col), uFade), 1.0);
       }`
   });
   const hypnoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), hypnoMat);
@@ -162,7 +162,7 @@ function init() {
     vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPx; varying float vA;
       void main(){ vec3 p = position; p.y += sin(uTime * 0.25 + aSeed * 30.0) * 0.25;
         vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv;
-        vA = (0.22 + 0.72 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 50.0))) * (1.0 - smoothstep(12.0, 30.0, -mv.z));
+        vA = (0.22 + 0.72 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 50.0))) * (1.0 - smoothstep(20.0, 44.0, -mv.z));
         gl_PointSize = clamp((6.0 + 10.0 * aSeed) * uPx / max(1.0, -mv.z) * 3.8, 1.5, 14.0); }`,
     fragmentShader: `uniform float uAlpha; uniform vec3 uTint; varying float vA;
       void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.48) discard;
@@ -318,10 +318,14 @@ function init() {
   const greenCards = createMemoryCardsOnPath({ anchors: mp.greenAnchors, items: MEMORIES.slice(4, 8), colorHex: '#1EE698', root: ROOT, dir: -1 }, maxAniso);
   scene.add(greenCards.group);
 
-  /* ---------- Постобработка ---------- */
-  const composer = new EffectComposer(renderer);
+  /* ---------- Постобработка (WebGL2 MSAA + контрастный плотный bloom) ---------- */
+  const rt = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    samples: renderer.capabilities.isWebGL2 ? 4 : 0
+  });
+  const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.56, 0.36, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.44, 0.26, 0.84);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const params = new URLSearchParams(location.search);
@@ -478,10 +482,15 @@ function init() {
   }
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
-    const px = Math.min(devicePixelRatio || 1, isSmall() ? 1.5 : 1.75);
+    const px = Math.min(devicePixelRatio || 1, isSmall() ? 2.25 : 2.0);
     renderer.setPixelRatio(px); renderer.setSize(W, H, false);
     composer.setPixelRatio(px); composer.setSize(W, H);
     bloom.resolution.set(W * px * 0.5, H * px * 0.5);
+    if (isSmall()) {
+      bloom.strength = 0.28; bloom.radius = 0.16; bloom.threshold = 0.88;
+    } else {
+      bloom.strength = 0.44; bloom.radius = 0.26; bloom.threshold = 0.84;
+    }
     camera.aspect = W / H;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     qCamDist = isSmall()
