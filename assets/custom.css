@@ -6,6 +6,82 @@
    ========================================================================== */
 
 /* ==========================================================================
+   ШРИФТЫ РЕФЕРЕНСА (локальные WOFF2):
+   - Tektur — заголовки (как «ПАРК КВЕСТОВ» на референсе)
+   - Exo 2 — дополнительный текст и подписи (как «ИГРАЙ. РАЗГАДЫВАЙ. ПОБЕЖДАЙ.»)
+   ========================================================================== */
+@font-face {
+  font-family: "Tektur";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(fonts/tektur-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Tektur";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(fonts/tektur-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/exo2-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/exo2-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/exo2-italic-cyrillic.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Exo 2";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/exo2-italic-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-display: "Tektur", system-ui, sans-serif !important;
+  --font-sans: "Exo 2", system-ui, sans-serif !important;
+  --default-font-family: "Exo 2", system-ui, sans-serif !important;
+}
+body, button, input, select, textarea, nav, p, li, dt, dd, small, .button {
+  font-family: "Exo 2", system-ui, sans-serif;
+}
+h1, h2, h3, .brand-name, .HomeHero_title__Z_Y2i, .qs-head h2, .qs-title,
+.bday-card-body h2, .mem-head h2, .mem-title, .fin-ui h2,
+.package h3, .package-price, .aside-price, .mem-modal-title, .qs-num strong, .mem-num strong {
+  font-family: "Tektur", system-ui, sans-serif !important;
+  font-style: oblique 8deg;
+  letter-spacing: .01em;
+}
+.eyebrow, .qs-kicker, .bday-eyebrow, .mem-kicker, .fin-kicker,
+.brand-city, .package-kicker, .qs-genre, .mem-tag, .mem-modal-meta {
+  font-family: "Exo 2", system-ui, sans-serif !important;
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ==========================================================================
    ЭТАП 1. ЕДИНАЯ СЦЕНА: гипноз (только от скролла) → плавный выход нити → 3D-спираль
    ========================================================================== */
 .cinema-zone {
@@ -103,16 +179,16 @@
   50% { transform: translateY(-3px) scale(1.005); }
 }
 
-/* листья: глубже, естественнее, мягко качаются */
+/* листья сверху — компактные, не перекрывают заголовок */
 .HomeHero_palmTopLeft__2rFp5,
 .HomeHero_palmTopRight__IAenA {
-  top: 34px;
-  width: clamp(200px, 24vw, 390px);
-  opacity: 1;
+  top: 44px;
+  width: clamp(115px, 13vw, 200px);
+  opacity: .92;
   z-index: 3;
 }
-.HomeHero_palmTopLeft__2rFp5 { left: -26px; }
-.HomeHero_palmTopRight__IAenA { right: -26px; }
+.HomeHero_palmTopLeft__2rFp5 { left: -14px; }
+.HomeHero_palmTopRight__IAenA { right: -14px; }
 .HomeHero_palmBottomLeft__CLf_d,
 .HomeHero_palmBottomRight__ZnqKg {
   opacity: .55;
@@ -136,11 +212,11 @@
 .HomeHero_palmBottomRight__ZnqKg img { animation: hxSwaySoft 10.5s ease-in-out -4s infinite; }
 .hx-palm-back {
   position: absolute;
-  top: 0;
+  top: 28px;
   z-index: 1;
-  width: clamp(240px, 29vw, 470px);
+  width: clamp(135px, 15.5vw, 235px);
   pointer-events: none;
-  opacity: .7;
+  opacity: .55;
 }
 .hx-palm-back img { display: block; width: 100%; height: auto; }
 .hx-palm-back-l { left: -60px; }
@@ -177,8 +253,8 @@
     -webkit-mask-image: none;
             mask-image: none;
   }
-  .HomeHero_palmTopLeft__2rFp5, .HomeHero_palmTopRight__IAenA { width: 150px; top: 50px; }
-  .hx-palm-back { width: 190px; }
+  .HomeHero_palmTopLeft__2rFp5, .HomeHero_palmTopRight__IAenA { width: 92px; top: 56px; }
+  .hx-palm-back { width: 112px; top: 44px; }
 }
 
 /* ==========================================================================
@@ -363,33 +439,29 @@
   overflow: hidden;
   cursor: pointer;
   background: #0b0816;
-  border: 1.5px solid rgba(255, 59, 154, .88);
+  border: 1.5px solid rgba(255, 59, 154, .92);
   box-shadow:
-    inset 0 0 36px rgba(255, 59, 154, .22),
-    0 0 42px rgba(255, 59, 154, .44),
-    0 0 110px rgba(255, 59, 154, .18),
+    0 0 42px rgba(255, 59, 154, .46),
+    0 0 104px rgba(255, 59, 154, .22),
     0 28px 60px rgba(0, 0, 0, .55);
   opacity: 0;
-  transform: scale(.08);
+  transform: scale(.22);
   will-change: transform, opacity;
   transition: box-shadow .35s, border-color .35s;
 }
 .bday-card.is-lit:hover {
-  border-color: #ff7cc0;
+  border-color: #ff8bc5;
   box-shadow:
-    inset 0 0 44px rgba(255, 59, 154, .32),
-    0 0 56px rgba(255, 59, 154, .62),
-    0 0 130px rgba(255, 59, 154, .28),
+    0 0 56px rgba(255, 59, 154, .65),
+    0 0 130px rgba(255, 59, 154, .30),
     0 32px 68px rgba(0, 0, 0, .6);
 }
 .bday-card-media { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
 .bday-half { position: relative; overflow: hidden; }
-.bday-half img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.08) brightness(.72); }
+.bday-half img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.82) contrast(1.04) saturate(1.02); }
 .bday-scrim {
   position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse 80% 80% at 50% 45%, rgba(255, 59, 154, .16), transparent 68%),
-    linear-gradient(180deg, rgba(10, 6, 18, .66) 0%, rgba(10, 6, 18, .80) 58%, rgba(10, 6, 18, .94) 100%);
+  background: linear-gradient(180deg, rgba(6, 10, 21, .32) 0%, rgba(6, 10, 21, .58) 52%, rgba(6, 10, 21, .86) 100%);
 }
 .bday-card-body {
   position: relative; z-index: 1;
@@ -510,15 +582,34 @@
 }
 .fin-link { text-decoration: none; }
 .fin-ui h2 {
-  margin: 0; font-family: var(--font-display); font-weight: 900;
-  font-size: clamp(2rem, 4.8vw, 4.3rem); line-height: 1.03; letter-spacing: -.015em;
-  color: #fff; text-shadow: 0 4px 28px rgba(6, 10, 21, .92), 0 0 48px rgba(6, 10, 21, .82);
+  margin: 0; font-family: "Tektur", system-ui, sans-serif !important; font-style: oblique 8deg; font-weight: 900;
+  font-size: clamp(2rem, 4.8vw, 4.3rem); line-height: 1.05; letter-spacing: .01em;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, .52), 0 0 42px rgba(0, 240, 255, .36), 0 4px 20px rgba(6, 10, 21, .92);
 }
 .fin-ui h2 span {
-  display: block;
-  background: linear-gradient(90deg, #00F0FF 0%, #FF3B9A 34%, #FFB82E 68%, #1EE698 100%);
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  padding-inline: 0.14em;
+  background: linear-gradient(90deg, #4DFBFF 0%, #FF4BB0 33%, #FFD447 66%, #3EFFB2 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 10px rgba(6, 10, 21, .95)) drop-shadow(0 0 22px rgba(6, 10, 21, .85));
+  text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(0, 240, 255, .45)) drop-shadow(0 0 22px rgba(255, 59, 154, .35));
+  z-index: 1;
+}
+.fin-ui h2 span::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding-inline: 0.14em;
+  background: linear-gradient(90deg, #00F0FF 0%, #FF3B9A 33%, #FFB82E 66%, #1EE698 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none;
+  filter: blur(18px) saturate(1.45) brightness(1.3);
+  opacity: 0.92;
+  z-index: -1;
+  pointer-events: none;
 }
 .fin-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding-top: 8px; }
 .fin-cta {
