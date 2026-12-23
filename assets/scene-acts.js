@@ -212,11 +212,11 @@ export function createMasterPath() {
   push(2.1, FIN_Y - 2.55, -0.35);
   push(0.0, FIN_Y - 2.10, -0.30);
   push(-2.2, FIN_Y - 2.55, -0.35);
-  // Левая петля (аккуратно снаружи слева)
+  // Левая петля (аккуратно снаружи слева и чистый уход за край экрана без обрубка)
   push(-4.75, FIN_Y - 1.95, -0.55);
   push(-5.6, FIN_Y - 0.20, -0.75);
   push(-4.65, FIN_Y + 0.95, -1.0);
-  push(-7.5, FIN_Y + 0.45, -1.5);
+  push(-9.6, FIN_Y + 0.55, -1.7);
 
   const curve = new THREE.CatmullRomCurve3(P, false, 'centripetal', 0.5);
   const SAMPLES = 3200;
@@ -420,24 +420,28 @@ export function buildFinaleBraid(mp, bg) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: true,
       uniforms: {
-        uTime: { value: 0 }, uReveal: { value: 0 }, uColor: { value: new THREE.Color(hex) },
+        uTime: { value: 0 }, uReveal: { value: 0 }, uBraidStart: { value: u.braidStart },
+        uColor: { value: new THREE.Color(hex) },
         uBg: { value: bg }, uFogNear: { value: 14.0 }, uFogFar: { value: 34.0 }
       },
       vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
         void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0);
           vN = normalize(normalMatrix * normal); vV = -mv.xyz; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform float uTime; uniform float uReveal; uniform vec3 uColor; uniform vec3 uBg; uniform float uFogNear; uniform float uFogFar;
+      fragmentShader: `uniform float uTime; uniform float uReveal; uniform float uBraidStart; uniform vec3 uColor; uniform vec3 uBg; uniform float uFogNear; uniform float uFogFar;
         varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying float vDepth;
         void main(){
-          if (vUv.x > uReveal) discard;
+          if (vUv.x > uReveal || uReveal <= uBraidStart + 0.0005) discard;
           vec3 N = normalize(vN), V = normalize(vV);
           float ndv = clamp(dot(N, V), 0.0, 1.0);
           float fres = pow(1.0 - ndv, 2.0);
           float pulse = 0.90 + 0.16 * sin(vUv.x * 95.0 - uTime * 3.4);
           vec3 hi = mix(uColor, vec3(1.0), 0.36);
           vec3 col = uColor * (0.58 + 0.44 * ndv) * pulse + hi * fres * 0.65;
+          float tip = smoothstep(uReveal, uReveal - 0.016, vUv.x);
+          float headGlow = exp(-(uReveal - vUv.x) * 180.0) * smoothstep(uBraidStart, uBraidStart + 0.01, uReveal) * step(uReveal, 0.992);
+          col += mix(uColor, vec3(1.0), 0.6) * headGlow * 1.1;
           col = mix(col, uBg, smoothstep(uFogNear, uFogFar, vDepth) * 0.82);
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(col, tip);
         }`
     });
     const g = buildTubeFromFrames(
@@ -483,8 +487,9 @@ export function buildFinaleBraid(mp, bg) {
 
   return {
     group,
-    update(time, reveal, finVis) {
-      mats.forEach((m) => { m.uniforms.uTime.value = time; m.uniforms.uReveal.value = reveal; });
+    update(time, progress, finVis) {
+      const uTip = THREE.MathUtils.lerp(u.braidStart, 1.0, THREE.MathUtils.clamp(progress, 0, 1));
+      mats.forEach((m) => { m.uniforms.uTime.value = time; m.uniforms.uReveal.value = uTip; });
       bgMats.forEach((b) => { b.mat.uniforms.uAlpha.value = b.op * finVis; });
     }
   };
@@ -677,7 +682,8 @@ export function createMemoryCardsOnPath({ anchors, items, colorHex, root, dir = 
         c.pivot.rotation.y = THREE.MathUtils.clamp(-d * dir * 0.20, -0.26, 0.26);
         c.active += (Math.max(0, 1 - Math.abs(d) * 1.15) - c.active) * kf(9);
         c.hover += ((hovered === i ? 1 : 0) - c.hover) * kf(10);
-        c.appear += (vis - c.appear) * kf(7);
+        c.appear += (vis - c.appear) * kf(16);
+        if (vis > 0.85 && c.appear > 0.85) c.appear = 1.0;
         c.mesh.scale.setScalar((0.78 + 0.22 * easeOut(clamp01(c.appear))) * (1 + 0.055 * c.active + 0.045 * c.hover));
         c.mesh.position.z = 0.28 * c.active;
         c.mat.uniforms.uTime.value = time;

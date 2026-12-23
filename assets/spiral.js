@@ -30,7 +30,6 @@ function init() {
   const actorEl = zone.querySelector('.hx-actor');
   const atmoEl = zone.querySelector('.hx-atmo');
   const cardsEl = zone.querySelector('.hx-cards');
-  const cardsFrontEl = zone.querySelector('.hx-cards-front');
   const bdayCard = bdaySec.querySelector('.bday-card');
   const qsSticky = questSec.querySelector('.qs-sticky');
   const qsHit = questSec.querySelector('.qs-hit');
@@ -485,9 +484,13 @@ function init() {
     bloom.resolution.set(W * px * 0.5, H * px * 0.5);
     camera.aspect = W / H;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    qCamDist = Math.max(7.6, (CW * 1.42 / 2) / (t * camera.aspect));
-    memCamDist = Math.max(7.2, (3.15 * 1.65 / 2) / (t * camera.aspect));
-    finCamDist = Math.max(8.2, (isSmall() ? 4.8 : 5.6) / (t * camera.aspect));
+    qCamDist = isSmall()
+      ? Math.max(7.6, (CW * 1.24 / 2) / (t * camera.aspect))
+      : Math.max(7.6, (CW * 1.42 / 2) / (t * camera.aspect));
+    memCamDist = isSmall()
+      ? Math.max(7.2, (3.15 * 1.26 / 2) / (t * camera.aspect))
+      : Math.max(7.2, (3.15 * 1.65 / 2) / (t * camera.aspect));
+    finCamDist = isSmall() ? 11.8 : Math.max(8.2, 5.6 / (t * camera.aspect));
     hypnoMat.uniforms.uAspect.value = W / H;
     hypnoMat.uniforms.uCenter.value.set(isSmall() ? 0.50 : 0.56, isSmall() ? 0.65 : 0.54);
     const spx = H * px / 900;
@@ -554,11 +557,6 @@ function init() {
       cardsEl.style.opacity = cOp.toFixed(3);
       cardsEl.style.visibility = cOp > 0.005 ? 'visible' : 'hidden';
     }
-    if (cardsFrontEl) {
-      const cfOp = 1.0 - smooth(0.04, 0.40, state.h);
-      cardsFrontEl.style.opacity = cfOp.toFixed(3);
-      cardsFrontEl.style.visibility = cfOp > 0.005 ? 'visible' : 'hidden';
-    }
     const hypnoFade = 1.0 - smooth(0.56, 0.96, state.h);
     hypnoMat.uniforms.uSpin.value = state.h * 1.9 + state.b * 0.45;
     hypnoMat.uniforms.uTravel.value = state.h * 1.6;
@@ -588,16 +586,16 @@ function init() {
     } else if (state.fEnter < 0.01) {
       uReveal = THREE.MathUtils.lerp(u.greens[0] + 0.03, u.braidStart + 0.01, state.e);
     } else {
-      uReveal = THREE.MathUtils.lerp(u.braidStart + 0.01, 1.0, state.fEnter * 0.65 + state.f * 0.35);
+      uReveal = THREE.MathUtils.lerp(u.braidStart + 0.01, u.braidFull, smooth(0.0, 0.72, state.fEnter * 0.8 + state.f * 0.4));
     }
     masterTubeMat.uniforms.uTime.value = time;
     masterTubeMat.uniforms.uReveal.value = uReveal;
     masterWireMat.uniforms.uTime.value = time;
     masterWireMat.uniforms.uReveal.value = uReveal;
 
-    // 4-цветная коса вырастает прямо из конца единой мастер-нити
-    const finRev = smooth(0.0, 0.92, state.fEnter * 0.55 + state.f * 0.55);
-    finaleBraid.update(time, finRev, smooth(0.08, 0.65, state.fEnter));
+    // 4-цветная коса и финальная фраза движутся ОДНОВРЕМЕННО от единого finSync
+    const finSync = smooth(0.06, 0.86, state.fEnter * 0.48 + state.f * 0.72);
+    finaleBraid.update(time, easeInOut(finSync), smooth(0.05, 0.55, state.fEnter));
 
     // искры вдоль видимой части мастер-нити
     const span = Math.max(0.005, Math.min(uReveal, u.braidFull));
@@ -624,11 +622,11 @@ function init() {
     const bSpAlpha = smooth(0.55, 0.95, state.h) * (1.0 - smooth(0.05, 0.55, state.qEnter));
     bdaySparks.update(time, smooth(0.0, 0.55, state.b), bSpAlpha);
     if (bdayCard) {
-      const deliver = smooth(0.02, 0.46, state.b);
+      const deliver = smooth(0.0, isSmall() ? 0.36 : 0.46, state.b);
       const d = easeOut(deliver);
       const cOut = smooth(0.84, 1.0, state.b);
       const cOp = smooth(0.02, 0.22, state.b) * (1.0 - Math.max(cOut, smooth(0.0, 0.42, state.qEnter)));
-      const tx = -240 * (1 - d);
+      const tx = (isSmall() ? -90 : -240) * (1 - d);
       const ty = (95 * Math.sin(d * Math.PI) - 45 * (1 - d)) - cOut * 38;
       const sc = 0.16 + 0.84 * d - 0.04 * cOut;
       const ry = -22 * (1 - d), rx = 10 * (1 - d), rz = -5 * (1 - d);
@@ -667,7 +665,7 @@ function init() {
       camPos.lerp(new THREE.Vector3(qR * Math.sin(qa) + ptrSmooth.x * 0.25, qY + 0.18 + ptrSmooth.y * 0.18, qR * Math.cos(qa)), tBQ);
       camLook.lerp(new THREE.Vector3(0, qY - 0.05, 0), tBQ);
       ox = THREE.MathUtils.lerp(ox, isSmall() ? 0 : -W * 0.10, tBQ);
-      oy = THREE.MathUtils.lerp(oy, isSmall() ? H * 0.09 : 0, tBQ);
+      oy = THREE.MathUtils.lerp(oy, isSmall() ? H * 0.05 : 0, tBQ);
       tint = '#28a8ff'; dustA = THREE.MathUtils.lerp(dustA, 0.85, tBQ);
     }
 
@@ -676,7 +674,7 @@ function init() {
     if (tQG > 0) {
       const gx = MEM_X0 + state.g * 3 * MEM_STEP_X;
       camPos.lerp(new THREE.Vector3(gx + ptrSmooth.x * 0.25, GOLD_Y + 0.18 * Math.sin(state.g * 3.1) + ptrSmooth.y * 0.15, memCamDist), tQG);
-      camLook.lerp(new THREE.Vector3(gx + 0.15, GOLD_Y, 0), tQG);
+      camLook.lerp(new THREE.Vector3(isSmall() ? gx : gx + 0.15, GOLD_Y, 0), tQG);
       ox = THREE.MathUtils.lerp(ox, 0, tQG);
       oy = THREE.MathUtils.lerp(oy, isSmall() ? H * 0.05 : 0, tQG);
       tint = '#FFB82E'; dustA = THREE.MathUtils.lerp(dustA, 0.72, tQG);
@@ -688,7 +686,7 @@ function init() {
       const ex = (MEM_X0 + 3 * MEM_STEP_X) - state.e * 3 * MEM_STEP_X;
       const arcOut = Math.sin(tGG * Math.PI) * 2.8;
       camPos.lerp(new THREE.Vector3(ex + arcOut + ptrSmooth.x * 0.25, GREEN_Y + 0.18 * Math.sin(state.e * 3.1) + ptrSmooth.y * 0.15, memCamDist), tGG);
-      camLook.lerp(new THREE.Vector3(ex - 0.15, GREEN_Y, 0), tGG);
+      camLook.lerp(new THREE.Vector3(isSmall() ? ex : ex - 0.15, GREEN_Y, 0), tGG);
       tint = '#1EE698'; dustA = THREE.MathUtils.lerp(dustA, 0.72, tGG);
     }
 
@@ -724,7 +722,7 @@ function init() {
         const frontVis = 1.0 - smooth(1.22, 1.72, Math.abs(s - i));
         c.active += (act - c.active) * kf(9);
         c.hover += ((hovQ === i ? 1 : 0) - c.hover) * kf(10);
-        c.appear += (qVis * frontVis - c.appear) * kf(8);
+        c.appear += (qVis * frontVis - c.appear) * kf(16);
         c.mesh.scale.setScalar((0.72 + 0.28 * easeOut(c.appear)) * (1 + 0.05 * c.hover + 0.06 * c.active));
         c.mesh.position.z = 0.25 * c.active;
         c.mat.uniforms.uTime.value = time; c.mat.uniforms.uHover.value = c.hover;
@@ -750,11 +748,11 @@ function init() {
     greenSec.classList.toggle('mem-live', state.eEnter > 0.68 && state.fEnter < 0.35);
     if (eVis > 0.2) greenUi.show(THREE.MathUtils.clamp(Math.round(state.e * 3), 0, 3));
 
-    /* ---- 7) Финальная фраза ---- */
+    /* ---- 7) Финальная фраза (строго синхронна с косой через finSync) ---- */
     if (finUi) {
-      const fOp = smooth(0.32, 0.85, state.fEnter * 0.55 + state.f * 0.6);
+      const fOp = smooth(0.10, 0.92, finSync);
       finUi.style.opacity = fOp.toFixed(3);
-      finUi.style.transform = `translateY(${((1 - fOp) * 26).toFixed(1)}px) scale(${(0.92 + 0.08 * fOp).toFixed(3)})`;
+      finUi.style.transform = `translateY(${((1 - fOp) * 24).toFixed(1)}px) scale(${(0.92 + 0.08 * fOp).toFixed(3)})`;
     }
 
     composer.render(dt);
